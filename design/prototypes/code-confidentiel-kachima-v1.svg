@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#080D14"/><stop offset="1" stop-color="#111923"/></linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#38F2E2"/><stop offset="1" stop-color="#00AFCB"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFE7A0"/><stop offset="1" stop-color="#D69B36"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="390" height="844" rx="34" fill="url(#bg)"/>
+  <circle cx="195" cy="210" r="115" fill="#00D5D5" opacity=".045"/>
+  <path d="M24 55h342" stroke="#293540"/>
+  <path d="M34 82l-9 9 9 9" fill="none" stroke="#D8E3E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="195" y="96" fill="#E9F1F4" font-family="Arial,sans-serif" font-size="15" text-anchor="middle" letter-spacing="2">KACHIMA</text>
+  <g transform="translate(195 226)" filter="url(#glow)">
+    <path d="M-78 0Q0-72 78 0Q0 72-78 0Z" fill="none" stroke="url(#cyan)" stroke-width="3"/>
+    <circle r="26" fill="none" stroke="url(#gold)" stroke-width="3"/>
+    <rect x="-14" y="-4" width="28" height="23" rx="5" fill="none" stroke="url(#gold)" stroke-width="3"/>
+    <path d="M-8-4v-8a8 8 0 0 1 16 0v8" fill="none" stroke="url(#gold)" stroke-width="3"/>
+    <circle cy="7" r="3" fill="#FFE7A0"/>
+  </g>
+  <text x="195" y="344" fill="#F4F7F8" font-family="Arial,sans-serif" font-size="25" font-weight="700" text-anchor="middle">Votre code confidentiel</text>
+  <text x="195" y="377" fill="#A8B8C2" font-family="Arial,sans-serif" font-size="13" text-anchor="middle">Communiquez-le au destinataire séparément</text>
+  <rect x="34" y="422" width="322" height="142" rx="18" fill="#121E27" stroke="#2B5660"/>
+  <text x="195" y="454" fill="#A8B8C2" font-family="Arial,sans-serif" font-size="11" text-anchor="middle" letter-spacing="1.8">CODE À 4 CHIFFRES</text>
+  <g fill="#F5FAFB" font-family="Arial,sans-serif" font-size="32" font-weight="700" text-anchor="middle">
+    <text x="101" y="515">•</text><text x="164" y="515">•</text><text x="227" y="515">•</text><text x="290" y="515">•</text>
+  </g>
+  <g stroke="#3B5962" stroke-width="1"><path d="M76 530h50M139 530h50M202 530h50M265 530h50"/></g>
+  <circle cx="195" cy="625" r="30" fill="none" stroke="#263B43" stroke-width="5"/>
+  <circle cx="195" cy="625" r="30" fill="none" stroke="url(#gold)" stroke-width="5" stroke-dasharray="150 39" transform="rotate(-90 195 625)"/>
+  <text x="195" y="632" fill="#F7D98B" font-family="Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">5 s</text>
+  <text x="195" y="682" fill="#D9E5E9" font-family="Arial,sans-serif" font-size="14" text-anchor="middle">Ce code disparaîtra automatiquement.</text>
+  <text x="195" y="706" fill="#8EA1AA" font-family="Arial,sans-serif" font-size="12" text-anchor="middle">Assurez-vous que le destinataire l'a reçu.</text>
+  <rect x="34" y="753" width="322" height="52" rx="13" fill="url(#cyan)"/>
+  <text x="195" y="785" fill="#06151A" font-family="Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle">Continuer</text>
+  <text x="195" y="826" fill="#6F838C" font-family="Arial,sans-serif" font-size="9" text-anchor="middle" letter-spacing="1">LA CONFIDENTIALITÉ EN IMAGE</text>
+</svg>
