@@ -28,6 +28,11 @@ Ce dossier regroupe les éléments graphiques de KACHIMA : logo, couleurs, typog
 
 Les fichiers SVG sont des premières interprétations vectorielles et modifiables de la direction graphique. Ce sont des maquettes, pas des interfaces fonctionnelles. Les dimensions, espacements, textes et détails pourront évoluer après validation des écrans.
 
+### Code confidentiel
+- [Prototype vectoriel du code confidentiel — V1](prototypes/code-confidentiel-kachima-v1.svg)
+- Présentation du code à 4 chiffres et indication de son affichage temporaire de 5 secondes.
+- Maquette illustrative : le code réel et le compte à rebours seront générés par l'application, jamais inscrits dans le fichier graphique.
+
 ## Règle de conception
 
 Conserver le même langage visuel sur les futurs écrans : fond sombre, cyan et or en accents, emblème œil-cadenas et contrastes assurant une bonne lisibilité.
