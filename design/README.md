@@ -13,13 +13,20 @@ Ce dossier regroupe les éléments graphiques de KACHIMA : logo, couleurs, typog
 - Ambiance : audacieuse, technologique, premium et discrète.
 - Signature : « La confidentialité en image ».
 
-## Prototype d'accueil
+## Prototypes
 
+### Écran d'accueil
 - [Prototype vectoriel de l'écran d'accueil — V1](prototypes/accueil-kachima-v1.svg)
 - Deux actions principales : « Créer un message secret » et « Lire un message ».
 - Paramètres accessibles en haut à droite.
 
-Le fichier SVG est une première interprétation vectorielle et modifiable de la direction graphique validée. Il s'agit d'une maquette, pas d'une interface fonctionnelle. Les dimensions, espacements, textes et détails pourront évoluer après validation de l'écran.
+### Création d'un message secret
+- [Prototype vectoriel de création — V1](prototypes/creation-message-kachima-v1.svg)
+- Sélection d'une photo depuis la galerie ou l'appareil photo.
+- Rédaction d'un message limité à 500 caractères.
+- Action principale : « Préparer mon message secret ».
+
+Les fichiers SVG sont des premières interprétations vectorielles et modifiables de la direction graphique. Ce sont des maquettes, pas des interfaces fonctionnelles. Les dimensions, espacements, textes et détails pourront évoluer après validation des écrans.
 
 ## Règle de conception
 
