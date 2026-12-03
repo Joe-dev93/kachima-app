@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="430" height="932" viewBox="0 0 430 932" role="img" aria-labelledby="title desc">
+  <title id="title">KACHIMA — écran d'accueil, prototype vectoriel</title>
+  <desc id="desc">Écran d'accueil sombre avec emblème œil et cadenas, accents cyan électrique et or, et deux actions principales.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#020713"/><stop offset=".55" stop-color="#050B18"/><stop offset="1" stop-color="#090B12"/></linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00E7FF"/><stop offset="1" stop-color="#087BFF"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF0A3"/><stop offset=".45" stop-color="#FFB52E"/><stop offset="1" stop-color="#E66A00"/></linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102B49"/><stop offset="1" stop-color="#08101E"/></linearGradient>
+    <linearGradient id="panelGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#38220D"/><stop offset="1" stop-color="#111018"/></linearGradient>
+    <filter id="glowC"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="glowG"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="430" height="932" rx="38" fill="url(#bg)"/>
+  <path d="M-25 210 C65 105 112 108 208 192 S344 267 462 135" fill="none" stroke="url(#cyan)" stroke-width="3" opacity=".8" filter="url(#glowC)"/>
+  <path d="M-20 255 C85 170 128 160 216 226 S354 294 455 190" fill="none" stroke="url(#gold)" stroke-width="2" opacity=".8" filter="url(#glowG)"/>
+  <text x="30" y="42" fill="#F6F8FF" font-family="Arial,sans-serif" font-size="15">9:41</text>
+  <circle cx="386" cy="48" r="20" fill="#101A2B" stroke="#1B9DCC"/>
+  <path d="M378 48h16M386 40v16" stroke="#EAF8FF" stroke-width="2" stroke-linecap="round"/>
+  <g transform="translate(215 205)">
+    <path d="M-145 0 Q0 -128 145 0 Q0 128 -145 0Z" fill="#071326" stroke="url(#cyan)" stroke-width="3" filter="url(#glowC)"/>
+    <path d="M-112 0 Q0 -94 112 0 Q0 94 -112 0Z" fill="#0B1424" stroke="url(#gold)" stroke-width="2"/>
+    <ellipse rx="67" ry="78" fill="#07101E" stroke="#2B5B83" stroke-width="3"/>
+    <ellipse rx="51" ry="62" fill="#081A2B" stroke="url(#cyan)" stroke-width="7" opacity=".9"/>
+    <ellipse rx="34" ry="47" fill="#17130F" stroke="url(#gold)" stroke-width="6"/>
+    <circle r="20" fill="#020712" stroke="#FFFFFF" stroke-opacity=".5"/>
+    <path d="M-17 -2v-18a17 17 0 0 1 34 0v18" fill="none" stroke="#FFF1BC" stroke-width="8" stroke-linecap="round"/>
+    <rect x="-24" y="-4" width="48" height="39" rx="7" fill="url(#gold)" stroke="#FFF0B0" stroke-width="1.5"/>
+    <circle cy="13" r="5" fill="#15110A"/><path d="M0 17v8" stroke="#15110A" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <text x="215" y="355" text-anchor="middle" fill="#F5F8FF" font-family="Arial,sans-serif" font-size="49" font-weight="700" letter-spacing="3">KACHIMA</text>
+  <text x="215" y="388" text-anchor="middle" fill="#D7E5F5" font-family="Arial,sans-serif" font-size="17" letter-spacing="2">La confidentialité en image</text>
+  <path d="M90 410 Q215 390 340 410" fill="none" stroke="url(#gold)" stroke-width="2"/>
+  <rect x="25" y="455" width="380" height="158" rx="24" fill="url(#panel)" stroke="url(#cyan)" stroke-width="2.5" filter="url(#glowC)"/>
+  <rect x="48" y="490" width="72" height="66" rx="10" fill="#0B1D31" stroke="#39DFFF" stroke-width="2"/>
+  <path d="M56 544l19-22 13 13 12-17 13 26Z" fill="#A8EFFF" opacity=".8"/>
+  <circle cx="73" cy="507" r="5" fill="#FFFFFF"/>
+  <path d="M143 480v108" stroke="#39DFFF" stroke-opacity=".6"/>
+  <text x="164" y="514" fill="#F8FBFF" font-family="Arial,sans-serif" font-size="22" font-weight="600">Créer un</text>
+  <text x="164" y="546" fill="#2DE7FF" font-family="Arial,sans-serif" font-size="22" font-weight="700">message secret</text>
+  <text x="164" y="575" fill="#B7C7DA" font-family="Arial,sans-serif" font-size="13">Choisir une photo et écrire</text>
+  <text x="164" y="594" fill="#B7C7DA" font-family="Arial,sans-serif" font-size="13">un message privé</text>
+  <circle cx="365" cy="535" r="23" fill="#06101F" stroke="#25DFFF" stroke-width="2"/><path d="M359 525l11 10-11 10" fill="none" stroke="#25DFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="25" y="642" width="380" height="145" rx="24" fill="url(#panelGold)" stroke="url(#gold)" stroke-width="2.5" filter="url(#glowG)"/>
+  <path d="M68 704v-16a19 19 0 0 1 38 0v16" fill="none" stroke="#FFE8A0" stroke-width="7" stroke-linecap="round"/>
+  <rect x="61" y="700" width="52" height="43" rx="8" fill="url(#gold)" stroke="#FFF0B0"/>
+  <circle cx="87" cy="717" r="5" fill="#251505"/><path d="M87 722v9" stroke="#251505" stroke-width="4" stroke-linecap="round"/>
+  <path d="M143 665v100" stroke="#F7B642" stroke-opacity=".7"/>
+  <text x="164" y="700" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="22" font-weight="600">Lire un</text>
+  <text x="164" y="732" fill="#FFD36A" font-family="Arial,sans-serif" font-size="22" font-weight="700">message</text>
+  <text x="164" y="758" fill="#D9C9AA" font-family="Arial,sans-serif" font-size="13">Entrer le code pour découvrir</text>
+  <circle cx="365" cy="713" r="23" fill="#1B120A" stroke="#FFC04D" stroke-width="2"/><path d="M359 703l11 10-11 10" fill="none" stroke="#FFD36A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#D9E5F2" font-family="Arial,sans-serif" font-size="13" text-anchor="middle">
+    <text x="91" y="843">Confidentialité</text><text x="215" y="843">Simplicité</text><text x="339" y="843">Discrétion</text>
+  </g>
+  <path d="M25 817H405" stroke="#52647A" stroke-opacity=".55"/>
+  <path d="M0 900 Q110 845 215 900 T430 900" fill="none" stroke="url(#cyan)" stroke-width="2" opacity=".8"/>
+</svg>
