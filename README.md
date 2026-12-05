@@ -18,3 +18,10 @@ KACHIMA **n'est pas une messagerie** : elle ne gère ni conversations, ni contac
 ## Statut
 
 Projet en phase de spécification et de prototypage. Les choix cryptographiques, la stratégie de stéganographie et la compatibilité avec les plateformes de partage doivent être validés par des tests avant toute affirmation de sécurité ou de compatibilité.
+
+## Architecture technique
+
+Socle validé : React Native + Expo pour le mobile, React pour le lecteur Web, Node.js + Fastify pour le service minimal de sécurité, PostgreSQL et Redis pour les données techniques et la limitation des tentatives. Le code partagé sera en TypeScript.
+
+- [Architecture technique V1](docs/architecture-technique-v1.md)
+- [Décision ADR-002 — Socle technique](docs/decisions/ADR-002-socle-technique.md)
