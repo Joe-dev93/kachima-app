@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1536" viewBox="0 0 1024 1536">
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#020a17"/><stop offset="1" stop-color="#052344"/></linearGradient>
+ <linearGradient id="gold"><stop stop-color="#ffe38a"/><stop offset=".5" stop-color="#f6bd39"/><stop offset="1" stop-color="#d88a16"/></linearGradient>
+ <linearGradient id="cyan"><stop stop-color="#00eaff"/><stop offset="1" stop-color="#0879ca"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1024" height="1536" fill="url(#bg)"/>
+<g opacity=".65" fill="none" stroke-width="3"><path d="M-30 170 Q220 60 430 170 T1050 145 M-20 210 Q240 100 490 210 T1060 190" stroke="#078ed2"/><path d="M-30 235 Q220 145 470 235 T1060 220" stroke="#e9a926"/></g>
+<g transform="translate(58 45)"><path d="M0 48 Q90 -28 180 48 Q90 126 0 48Z" fill="none" stroke="url(#gold)" stroke-width="10"/><circle cx="90" cy="48" r="32" fill="none" stroke="#00d9f4" stroke-width="13"/><text x="235" y="65" fill="#f5c65b" font-size="67" font-family="Arial" font-weight="bold" letter-spacing="7">KACHIMA</text><text x="240" y="105" fill="#00d8ee" font-size="22" letter-spacing="7" font-family="Arial">DEEP OCEAN • LIQUID GOLD</text></g>
+<text x="500" y="280" fill="#f5f7ff" font-size="56" text-anchor="middle" font-family="Arial" font-weight="bold">Lecteur de <tspan fill="#ffd15c">Message Secret</tspan></text>
+<text x="500" y="340" fill="#eaf4ff" font-size="34" text-anchor="middle" font-family="Arial">Ouvrez l’image reçue, saisissez le code</text><text x="500" y="386" fill="#eaf4ff" font-size="34" text-anchor="middle" font-family="Arial">et découvrez votre message en toute sécurité.</text>
+<g transform="translate(50 430)" filter="url(#glow)"><path d="M80 0 L160 42 V145 Q160 230 80 275 Q0 230 0 145 V42Z" fill="#092b4d" stroke="#00c9f5" stroke-width="7"/><rect x="48" y="105" width="65" height="65" rx="9" fill="url(#gold)"/><path d="M62 105 V85 A19 19 0 0 1 100 85 V105" fill="none" stroke="#f7c64b" stroke-width="12"/></g>
+<text x="720" y="490" fill="#00d8f4" font-size="31" font-style="italic" text-anchor="middle" font-family="Arial">Votre confidentialité</text><text x="720" y="530" fill="#00d8f4" font-size="31" font-style="italic" text-anchor="middle" font-family="Arial">est notre priorité</text>
+<rect x="35" y="590" width="954" height="460" rx="34" fill="#031a30" stroke="url(#cyan)" stroke-width="5"/>
+<circle cx="315" cy="655" r="38" fill="#06375c" stroke="#00dfff" stroke-width="5"/><text x="315" y="670" fill="#fff" font-size="43" text-anchor="middle" font-family="Arial">1</text>
+<text x="435" y="670" fill="#fff" font-size="38" font-weight="bold" font-family="Arial">Sélectionnez votre photo</text>
+<text x="365" y="735" fill="#eaf4ff" font-size="29" font-family="Arial">Choisissez l’image que vous avez reçue</text><text x="365" y="778" fill="#eaf4ff" font-size="29" font-family="Arial">(via WhatsApp, Telegram, X, TikTok, etc.).</text>
+<rect x="350" y="815" width="600" height="195" rx="25" fill="#061b31" stroke="#a8d7f4" stroke-width="3" stroke-dasharray="14 12"/>
+<g transform="translate(580 845)" stroke="#00cfff" stroke-width="9" fill="none" filter="url(#glow)"><rect x="0" y="22" width="125" height="94" rx="12"/><rect x="28" y="0" width="125" height="94" rx="12"/><path d="M48 85 L76 48 L99 76 L120 56 L150 95"/></g><circle cx="745" cy="940" r="35" fill="#007fc7" stroke="#00dfff" stroke-width="5"/><path d="M745 921 V959 M726 940 H764" stroke="#fff" stroke-width="7"/>
+<text x="650" y="980" fill="#fff" font-size="28" text-anchor="middle" font-family="Arial">Cliquez pour sélectionner une photo</text>
+<text x="650" y="1018" fill="#b9ddf5" font-size="23" text-anchor="middle" font-family="Arial">ou glissez-déposez l’image ici</text>
+<text x="512" y="1125" fill="#ffd15c" font-size="43" font-weight="bold" text-anchor="middle" font-family="Arial">Comment ça marche ?</text>
+<rect x="35" y="1155" width="954" height="275" rx="30" fill="#041a2d" stroke="url(#gold)" stroke-width="3"/>
+<g font-family="Arial" text-anchor="middle" fill="#fff"><g font-size="28"><text x="145" y="1220">①</text><text x="390" y="1220">②</text><text x="635" y="1220">③</text><text x="880" y="1220">④</text></g><g font-size="24"><text x="145" y="1320">Sélectionnez</text><text x="145" y="1355">la photo reçue</text><text x="390" y="1320">Saisissez le</text><text x="390" y="1355">code à 4 chiffres</text><text x="635" y="1320">Découvrez votre</text><text x="635" y="1355">message pendant</text><text x="635" y="1390">15 secondes</text><text x="880" y="1320">Le message</text><text x="880" y="1355">disparaît ensuite</text></g></g>
+<path d="M0 1460 Q250 1380 500 1460 T1024 1450" fill="none" stroke="#00cfff" stroke-width="5" filter="url(#glow)"/>
+<text x="55" y="1510" fill="#00e4f4" font-size="24" font-family="Arial">KACHIMA</text><text x="220" y="1510" fill="#fff" font-size="24" font-family="Arial">Sécurité. Confidentialité. Sérénité.</text>
+</svg>
