@@ -88,6 +88,54 @@ BEGIN
     NULL;
   END;
 
+  -- A consumed message cannot be first-authorized at or after expiry.
+  BEGIN
+    INSERT INTO messages (
+      id, message_reference, status, created_at, expires_at, first_authorized_at
+    ) VALUES (
+      '00000000-0000-4000-8000-000000000009',
+      'migration-test-consumed-after-expiry',
+      'consumed',
+      created,
+      created + INTERVAL '1 hour',
+      created + INTERVAL '1 hour'
+    );
+    RAISE EXCEPTION 'first authorization at expiry was accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  -- An expired message must have an expiry timestamp.
+  BEGIN
+    INSERT INTO messages (id, message_reference, status, created_at)
+    VALUES (
+      '00000000-0000-4000-8000-000000000010',
+      'migration-test-expired-without-expiry',
+      'expired',
+      created
+    );
+    RAISE EXCEPTION 'expired message without expires_at was accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  -- Revocation must occur strictly before expiry.
+  BEGIN
+    INSERT INTO messages (
+      id, message_reference, status, created_at, expires_at, revoked_at
+    ) VALUES (
+      '00000000-0000-4000-8000-000000000011',
+      'migration-test-revoked-after-expiry',
+      'revoked',
+      created,
+      created + INTERVAL '1 hour',
+      created + INTERVAL '1 hour'
+    );
+    RAISE EXCEPTION 'revocation at expiry was accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
   -- A revoked message must record its revocation timestamp.
   BEGIN
     INSERT INTO messages (id, message_reference, status, created_at)
