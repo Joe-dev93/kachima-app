@@ -2,8 +2,8 @@
 
 **Dernière vérification :** 5 décembre 2026  
 **Branche contrôlée :** `main`  
-**Dernier commit documentaire :** `ef00c1b32b66767ece00fc7df4d36d0e8df161fd`  
-**Base de code auditée :** `947c4b385f07dda1d4d6f67a95f4f5590a2f16e2`
+**Dernier commit de suivi :** `cf0108397b8951ff91df44ae12c7dd1e22745b09`  
+**Dernier commit de code :** `fb01282a88f52daf65880d8aee1886aa30f69381`
 
 Ce document est le point de reprise opérationnel du projet. Il doit être actualisé après chaque étape significative. Il ne remplace pas les spécifications détaillées : il indique leur statut et les preuves présentes dans le dépôt.
 
@@ -104,17 +104,20 @@ Aucun développement improvisé ne doit être fait sur :
 
 ## 6. Prochaine action exacte
 
-La conception ciblée de l'orchestration est maintenant consignée dans `docs/architecture-orchestration-applicative-v1.md`. Elle réutilise les contrats, routes, repository et service de cycle de vie déjà présents.
+La conception de l'orchestration est consignée dans `docs/architecture-orchestration-applicative-v1.md`.
 
-**Prochaine tâche :** Lot A de cette conception : définir les types d'erreurs métier internes et la stratégie d'injection des dépendances, puis ajouter les tests structurels d'orchestration. Aucun vérificateur de code, mécanisme de preuve de révocation, grant, idempotence supposée ou stockage sensible ne doit être implémenté dans ce lot.
+**Lot A — avancement :** les catégories d'erreurs applicatives sûres et leur traduction HTTP sont implémentées dans `apps/api/src/messages/application-errors.ts` et `apps/api/src/app.ts`. Les tests correspondants sont dans `apps/api/test/app.test.ts`. La CI du commit de code doit être consultée avant de considérer cette sous-étape vérifiée.
 
-Ne modifier ni les contrats API V1 ni les routes existantes, sauf défaut démontré par un test. Ne brancher pas le serveur sur un faux service ou sur le repository mémoire en production.
+**Prochaine tâche :** définir l'injection des dépendances de l'orchestrateur et les tests structurels associés, sans service factice en production et sans implémenter de mécanisme cryptographique non spécifié.
+
+Ne modifier ni les contrats API V1 ni les routes existantes, sauf défaut démontré par un test. Ne brancher pas le serveur sur le repository mémoire en production.
 
 ## 7. Journal de suivi
 
 | Date | Événement | Référence |
 |---|---|---|
 | 2026-12-05 | État initial établi après audit du dépôt ; HEAD contrôlé et CI vérifiée. | `74c10b2d98820bf08a441e60b5132c659d503b23` |
-| 2026-12-05 | CI des deux commits de suivi réussie ; conception d'orchestration ajoutée et indexée. | `4bb0ef0a1da6eaeba5efa2464c4bfbe2e9d651cd`, `ef00c1b32b66767ece00fc7df4d36d0e8df161fd` |
+| 2026-12-05 | CI des commits de suivi documentaire réussie ; conception d'orchestration et index mises à jour. | `4bb0ef0a1da6eaeba5efa2464c4bfbe2e9d651cd`, `ef00c1b32b66767ece00fc7df4d36d0e8df161fd` |
+| 2026-12-05 | Première tranche Lot A : catégories d'erreurs applicatives sûres, mapping HTTP et tests ajoutés. | `e1df31296cc5d2688762c8abd3394cb49ac55018`, `92e320377b644c992db6dc767b0e8fefc5a1a95a`, `fb01282a88f52daf65880d8aee1886aa30f69381` |
 
 À chaque mise à jour, ajouter une ligne indiquant le commit et le résultat des vérifications.
