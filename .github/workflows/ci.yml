@@ -45,8 +45,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
 
-      - name: Appliquer la migration PostgreSQL des métadonnées
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/migrations/0001_create_messages.sql
+      - name: Appliquer les migrations PostgreSQL versionnées
+        run: npm run db:migrate --workspace=@kachima/api
+
+      - name: Vérifier que le runner de migrations est idempotent
+        run: npm run db:migrate --workspace=@kachima/api
 
       - name: Vérifier les contraintes PostgreSQL et l'absence de données sensibles
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/migrations/tests/0001_create_messages.test.sql
