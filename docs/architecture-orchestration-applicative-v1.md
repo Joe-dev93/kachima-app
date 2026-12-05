@@ -140,7 +140,7 @@ Bloqué avant implémentation complète :
 - **Réalisé :** les erreurs applicatives sûres et leur traduction HTTP sont testées.
 - **À faire :** concevoir les ports et la composition de l'orchestrateur métier réel. Ne pas dupliquer l'injection HTTP existante ni créer des implémentations factices.
 - **À faire :** compléter les tests structurels au niveau de ce nouvel orchestrateur, une fois ses responsabilités et ports définis.
-- **À vérifier lors de l'orchestration :** convertir `expiresAt` en date, la comparer à l'horloge serveur et refuser toute date passée ; le repository mémoire vérifie déjà que `expiresAt` est strictement postérieure à `createdAt`.
+- **Réalisé :** `MessageLifecycleService.createActiveMessageMetadata` attribue maintenant `createdAt` depuis l'horloge serveur injectée ; l'appelant ne peut plus fournir cette date. Le repository refuse une expiration qui n'est pas strictement postérieure à cette heure. Un test vérifie l'horodatage serveur et le rejet d'une expiration à la frontière.
 
 ### Lot B — Après spécification et validation des protocoles
 - Implémenter les adaptateurs de vérification des preuves.
@@ -166,6 +166,10 @@ Bloqué avant implémentation complète :
 
 L'injection HTTP et les tests route → service existent déjà ; ils sont considérés comme réalisés et ne doivent pas être recommencés.
 
-**Point bloquant à résoudre avant l'orchestrateur :** le DTO et le schéma de création exigent `accessCode` dans `POST /v1/messages`, alors que `docs/api-contrats-v1.md` indique que le code à quatre chiffres est transmis uniquement dans la requête d'autorisation. La sémantique actuelle est donc contradictoire. Il faut arrêter cette règle fonctionnelle avant de définir le port de création et son traitement sécurisé. Ne pas corriger unilatéralement le contrat validé.
+**Protocole d'accès et de déverrouillage : mis en pause à la demande de l'utilisateur.** L'étude OPAQUE et l'arbitrage du modèle de menace sont conservés dans `docs/protocole-acces-deverrouillage-v1.md` pour reprise ultérieure. Aucun choix cryptographique n'est validé pour la production et aucun code cryptographique ne doit être ajouté pendant cette pause.
 
-Après résolution de ce point, définir les ports métier et leur composition, puis écrire les tests structurels de l'orchestrateur. Les vérificateurs cryptographiques, grants, idempotence et anti-abus restent bloqués tant que leurs protocoles ne sont pas spécifiés. Ne pas brancher le serveur sur un faux service ni sur le repository mémoire en production.
+**Travail indépendant réalisé pendant cette pause :** la date de création des métadonnées est désormais produite par l'horloge serveur injectée dans `MessageLifecycleService`, et non fournie par l'appelant. Le test couvre également le refus d'une expiration égale à l'instant de création.
+
+**Prochaine action hors protocole sensible :** préparer la migration PostgreSQL limitée aux seules métadonnées non secrètes de `messages`, conformément à `docs/modele-persistance-v1.md` section 7. Ne pas ajouter de vérificateur, de champ OPAQUE, de matériel de déverrouillage, de grant, de preuve de révocation ni de données anti-abus. La migration et ses tests d'intégrité seront examinés avant tout branchement du repository en production.
+
+Le désaccord documentaire sur la présence de `accessCode` dans la création reste noté et reporté avec le chantier sécurité ; ne pas corriger unilatéralement les DTO, schémas ou contrats API. Ne pas brancher le serveur sur un faux service ni sur le repository mémoire en production.
