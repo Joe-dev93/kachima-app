@@ -149,7 +149,7 @@ Bloqué avant implémentation complète :
 
 ### Lot C — Persistance durable
 - Adapter le repository à PostgreSQL et prouver l'atomicité sous concurrence.
-- Définir et exécuter les migrations limitées aux données autorisées.
+- **Réalisé pour le schéma initial :** migration PostgreSQL `apps/api/migrations/0001_create_messages.sql` et tests d'intégrité exécutés en CI sur PostgreSQL réel.
 - Ajouter Redis pour les données temporaires dont les TTL et sémantiques ont été décidés.
 - Brancher les services réels au démarrage seulement lorsque leurs dépendances obligatoires sont disponibles.
 
@@ -170,6 +170,8 @@ L'injection HTTP et les tests route → service existent déjà ; ils sont consi
 
 **Travail indépendant réalisé pendant cette pause :** la date de création des métadonnées est désormais produite par l'horloge serveur injectée dans `MessageLifecycleService`, et non fournie par l'appelant. Le test couvre également le refus d'une expiration égale à l'instant de création.
 
-**Prochaine action hors protocole sensible :** préparer la migration PostgreSQL limitée aux seules métadonnées non secrètes de `messages`, conformément à `docs/modele-persistance-v1.md` section 7. Ne pas ajouter de vérificateur, de champ OPAQUE, de matériel de déverrouillage, de grant, de preuve de révocation ni de données anti-abus. La migration et ses tests d'intégrité seront examinés avant tout branchement du repository en production.
+**Migration PostgreSQL initiale réalisée :** table `messages` limitée aux métadonnées non secrètes, avec contraintes d'unicité, de dates et de cohérence des états. Les tests SQL sont exécutés contre PostgreSQL dans la CI. Références : `apps/api/migrations/0001_create_messages.sql` et `apps/api/migrations/tests/0001_create_messages.test.sql`.
+
+**Prochaine action hors protocole sensible :** ajouter le pilote PostgreSQL et construire l'adaptateur `MessageRepository` durable, avec opérations atomiques et tests d'intégration sous concurrence. Cette étape ne doit pas encore brancher les routes au démarrage ni ajouter de colonnes de sécurité, de secrets ou de grants. Le repository mémoire reste réservé aux tests et au développement local.
 
 Le désaccord documentaire sur la présence de `accessCode` dans la création reste noté et reporté avec le chantier sécurité ; ne pas corriger unilatéralement les DTO, schémas ou contrats API. Ne pas brancher le serveur sur un faux service ni sur le repository mémoire en production.
