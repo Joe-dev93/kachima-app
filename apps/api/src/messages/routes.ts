@@ -17,10 +17,10 @@ interface MessageReferenceParams {
   readonly messageReference: string;
 }
 
-export async function registerMessageRoutes(
+export function registerMessageRoutes(
   app: FastifyInstance,
   services: MessageApiServices,
-): Promise<void> {
+): void {
   app.post<{ Body: CreateMessageRequest }>(
     "/v1/messages",
     { schema: { body: createMessageBodySchema } },
