@@ -28,6 +28,10 @@ export class ApiRuntime {
     private readonly pool: ClosableDatabasePool,
   ) {}
 
+  get isClosing(): boolean {
+    return this.shutdownPromise !== undefined;
+  }
+
   close(): Promise<void> {
     this.shutdownPromise ??= this.closeResources();
     return this.shutdownPromise;
