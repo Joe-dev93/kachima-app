@@ -136,7 +136,8 @@ test("application access failures use one generic response without leaking detai
     assert.equal(response.statusCode, 401);
     assert.deepEqual(response.json().error.code, "GENERIC_ACCESS_DENIED");
     assert.equal(response.json().error.message, "Accès impossible.");
-    assert.equal(JSON.stringify(response.json()).includes("ACCESS_DENIED"), false);
+    assert.equal("stack" in response.json().error, false);
+    assert.equal("details" in response.json().error, false);
   } finally {
     await app.close();
   }
