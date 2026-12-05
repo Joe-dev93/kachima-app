@@ -177,15 +177,15 @@ KACHIMA ne crée pas de messagerie et ne doit pas imposer au destinataire un deu
 
 Le fait que le code soit communiqué séparément de la photo ne supprime pas le risque d'essais hors ligne si la photo contient à elle seule les éléments permettant de vérifier les hypothèses de code. La conception cryptographique doit donc préserver ce parcours tout en empêchant qu'une personne possédant uniquement la photo puisse tester les 10 000 codes hors ligne.
 
-## 8. Décisions techniques restant à établir
+## 8. Arbitrages techniques restant à établir
 
-Ces questions techniques restent ouvertes sans remettre en cause le parcours utilisateur :
+La candidate OPAQUE est identifiée, mais aucun protocole n'est encore approuvé pour implémentation. Les arbitrages restants portent sur son modèle de confiance et son exploitation, pas sur le parcours utilisateur :
 
-- Comment permettre au destinataire de saisir uniquement le code à quatre chiffres tout en empêchant une attaque exhaustive hors ligne à partir de la photo ?
-- Quel protocole standard permet une preuve de connaissance du code sans transmettre le code brut au serveur et sans exposer un vérificateur hors ligne exploitable ?
-- Quel rôle le serveur doit-il jouer dans la dérivation ou l'autorisation, et quelles conséquences une compromission de ses secrets aurait-elle ?
-- Une nouvelle autorisation serveur est-elle obligatoire à chaque lecture, ou le déverrouillage local doit-il fonctionner hors ligne ?
-- Comment garantir le refus des nouvelles autorisations après révocation, tout en reconnaissant qu'une copie déjà déchiffrée ou capturée ne peut pas être effacée à distance ?
+- KACHIMA accepte-t-il le risque résiduel d'une compromission complète d'un serveur OPAQUE unique, ou faut-il concevoir une architecture OPRF à seuil multi-serveurs pour résister à la compromission d'un seul domaine ?
+- La connexion obligatoire au service KACHIMA à la création et à chaque lecture est-elle acceptable ?
+- Quel budget de tentatives par message, quelle temporisation et quelle politique de récupération éviteront à la fois le brute force en ligne et le blocage malveillant d'un destinataire légitime ?
+- Comment isoler le secret OPRF des bases de données, sauvegardes, journaux et environnements applicatifs ; qui peut demander une évaluation OPRF et comment ces demandes sont-elles limitées ?
+- Quelle bibliothèque OPAQUE précise et quelle intégration commune Web Reader / React Native / serveur peuvent être auditées et maintenues ?
 - Quel est le rôle exact des chiffres aléatoires supplémentaires envisagés lors de tentatives répétées ? Ce mécanisme reste une idée à spécifier, pas une fonction validée ou implémentée.
 
 ## 9. Critères d'acceptation avant développement
@@ -209,4 +209,11 @@ Les interfaces TypeScript et schémas HTTP actuels exigent encore `accessCode` �
 
 Les champs `protectedUnlockMaterial`, `authorizationGrant` et `revocationCredential` restent des concepts contractuels dont la protection et la sémantique doivent être spécifiées. Leur présence dans un DTO ne signifie pas que leur sécurité est implémentée.
 
-**Prochaine étape :** concevoir et comparer des protocoles cryptographiques qui respectent le parcours utilisateur déjà convenu, puis présenter une recommandation argumentée. Les choix produit du parcours ne sont pas à rouvrir. Après validation du protocole, réviser de façon coordonnée les contrats API, DTO, schémas, OpenAPI et tests. Ne pas développer l'orchestrateur complet ni PostgreSQL avant cette étape.
+**Prochaine étape :** arbitrer le modèle de menace OPAQUE (serveur unique ou OPRF à seuil), la nécessité d'une connexion réseau à chaque création/lecture et la politique de tentatives. Après ces arbitrages seulement, faire auditer la bibliothèque et figer le protocole ; ensuite réviser de façon coordonnée les contrats API, DTO, schémas, OpenAPI et tests. Ne pas développer l'orchestrateur complet ni PostgreSQL avant cette étape.
+
+## Références techniques consultées
+
+- [RFC 9807 — OPAQUE](https://www.rfc-editor.org/rfc/rfc9807.html), notamment sections 3.2, 3.3, 9.2 et 10.11.
+- [RFC 9497 — OPRF/VOPRF/POPRF](https://www.rfc-editor.org/rfc/rfc9497.html).
+- [TOPPSS — Threshold OPRF](https://eprint.iacr.org/2017/363), référence de recherche pour la protection contre la compromission d'un sous-ensemble de serveurs.
+- [opaque-ke 4.0.1](https://docs.rs/crate/opaque-ke/4.0.1), implémentation Rust documentée comme conforme à RFC 9807 ; version et intégration à auditer avant adoption.
