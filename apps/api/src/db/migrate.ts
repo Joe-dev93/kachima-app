@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -40,34 +41,42 @@ async function applyWithClient(
   await client.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       version text PRIMARY KEY,
+      checksum text NOT NULL,
       applied_at timestamptz NOT NULL DEFAULT now()
     )
   `);
 
-  const existing = await client.query<{ version: string }>(
-    "SELECT version FROM schema_migrations ORDER BY version",
-  );
+  const existing = await client.query<{
+    version: string;
+    checksum: string;
+  }>("SELECT version, checksum FROM schema_migrations ORDER BY version");
   if (existing.rows.some((row) => !knownVersions.has(row.version))) {
     throw new Error("Database contains a migration unknown to this application");
   }
+  const appliedByVersion = new Map(
+    existing.rows.map((row) => [row.version, row.checksum]),
+  );
 
   const applied: string[] = [];
   const skipped: string[] = [];
 
   for (const file of files) {
-    const alreadyApplied = existing.rows.some((row) => row.version === file);
-    if (alreadyApplied) {
+    const sql = await readFile(new URL(file, directory), "utf8");
+    const checksum = createHash("sha256").update(sql, "utf8").digest("hex");
+    const existingChecksum = appliedByVersion.get(file);
+    if (existingChecksum !== undefined) {
+      if (existingChecksum !== checksum) {
+        throw new Error("An applied migration file has changed");
+      }
       skipped.push(file);
       continue;
     }
-
-    const sql = await readFile(new URL(file, directory), "utf8");
     await client.query("BEGIN");
     try {
       await client.query(sql);
       await client.query(
-        "INSERT INTO schema_migrations (version) VALUES ($1)",
-        [file],
+        "INSERT INTO schema_migrations (version, checksum) VALUES ($1, $2)",
+        [file, checksum],
       );
       await client.query("COMMIT");
       applied.push(file);
