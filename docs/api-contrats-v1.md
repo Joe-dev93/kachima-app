@@ -1,6 +1,6 @@
 # Contrats API KACHIMA — V1
 
-**Statut :** proposition d'interface API ; à valider avant implémentation.  
+**Statut :** V1 validée fonctionnellement par l'utilisateur ; les choix cryptographiques et les schémas détaillés restent ouverts.  
 **Base technique :** API Node.js/Fastify, contrats JSON sur HTTPS.  
 **Périmètre :** enregistrement, autorisation de lecture et révocation. Le protocole cryptographique reste séparé.
 
