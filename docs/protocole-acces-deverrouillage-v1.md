@@ -102,16 +102,33 @@ Cette orientation est une recommandation d'architecture, pas une validation cryp
 8. Le serveur doit refuser les nouvelles autorisations après révocation ; il est impossible de promettre l'effacement d'une copie déjà déchiffrée ou capturée par le destinataire.
 9. Les algorithmes et protocoles doivent provenir de standards et d'implémentations éprouvées ; pas de cryptographie inventée pour KACHIMA.
 
-## 7. Décisions produit encore nécessaires
+## 7. Parcours utilisateur déjà convenu — à préserver
 
-Ces questions ne doivent pas être masquées par un choix technique prématuré :
+Le parcours produit a déjà été défini dans les échanges précédents et ne doit pas être remis en question par la conception technique :
 
-- Le destinataire peut-il recevoir, en plus de la photo, un secret aléatoire long par un second canal ? Si non, il faut revoir l'expérience utilisateur ou accepter qu'un code court seul ne fournisse pas la sécurité hors ligne attendue.
-- KACHIMA doit-il pouvoir empêcher toute nouvelle lecture après révocation même si le destinataire a déjà obtenu une partie du matériel nécessaire ?
+1. L'application génère un code confidentiel de quatre chiffres.
+2. L'expéditeur transmet d'abord ce code au destinataire, via WhatsApp ou une autre plateforme existante.
+3. Le destinataire doit mémoriser ce code ; son affichage côté expéditeur est temporaire.
+4. L'expéditeur partage ensuite la photo contenant le paquet chiffré, accompagnée du lien vers le lecteur KACHIMA.
+5. Le destinataire ouvre le lecteur Web sans installer l'application et saisit le code reçu séparément.
+6. Après déchiffrement, le message est affiché pendant 15 secondes, puis disparaît de l'interface.
+
+KACHIMA ne crée pas de messagerie et ne doit pas imposer au destinataire un deuxième secret long transmis par un canal supplémentaire. Le code à quatre chiffres et l'ordre de transmission (code d'abord, photo ensuite) sont des contraintes produit à respecter.
+
+Le fait que le code soit communiqué séparément de la photo ne supprime pas le risque d'essais hors ligne si la photo contient à elle seule les éléments permettant de vérifier les hypothèses de code. La conception cryptographique doit donc préserver ce parcours tout en empêchant qu'une personne possédant uniquement la photo puisse tester les 10 000 codes hors ligne.
+
+## 8. Décisions techniques restant à établir
+
+Ces questions techniques restent ouvertes sans remettre en cause le parcours utilisateur :
+
+- Comment permettre au destinataire de saisir uniquement le code à quatre chiffres tout en empêchant une attaque exhaustive hors ligne à partir de la photo ?
+- Quel protocole standard permet une preuve de connaissance du code sans transmettre le code brut au serveur et sans exposer un vérificateur hors ligne exploitable ?
+- Quel rôle le serveur doit-il jouer dans la dérivation ou l'autorisation, et quelles conséquences une compromission de ses secrets aurait-elle ?
 - Une nouvelle autorisation serveur est-elle obligatoire à chaque lecture, ou le déverrouillage local doit-il fonctionner hors ligne ?
-- Le code à quatre chiffres est-il conservé comme simple contrôle ergonomique local, ou le produit accepte-t-il de le remplacer par un secret plus long ?
+- Comment garantir le refus des nouvelles autorisations après révocation, tout en reconnaissant qu'une copie déjà déchiffrée ou capturée ne peut pas être effacée à distance ?
+- Quel est le rôle exact des chiffres aléatoires supplémentaires envisagés lors de tentatives répétées ? Ce mécanisme reste une idée à spécifier, pas une fonction validée ou implémentée.
 
-## 8. Critères d'acceptation avant développement
+## 9. Critères d'acceptation avant développement
 
 La spécification finale devra démontrer et documenter :
 
@@ -126,10 +143,10 @@ La spécification finale devra démontrer et documenter :
 
 Tant que ces critères ne sont pas satisfaits, ne pas modifier les DTO et schémas API, ne pas implémenter de vérificateur de code, de grant, de remise de clé ou de stockage PostgreSQL de données liées au déverrouillage.
 
-## 9. État de la mise en œuvre existante
+## 10. État de la mise en œuvre existante
 
 Les interfaces TypeScript et schémas HTTP actuels exigent encore `accessCode` à la création et à l'autorisation. Ils sont conservés provisoirement pour ne pas casser les contrats et tests existants avant validation du protocole.
 
 Les champs `protectedUnlockMaterial`, `authorizationGrant` et `revocationCredential` restent des concepts contractuels dont la protection et la sémantique doivent être spécifiées. Leur présence dans un DTO ne signifie pas que leur sécurité est implémentée.
 
-**Prochaine étape :** valider l'orientation de sécurité et les décisions produit de la section 7. Après validation, réviser de façon coordonnée les contrats API, DTO, schémas, OpenAPI et tests. Ne pas développer l'orchestrateur complet ni PostgreSQL avant cette étape.
+**Prochaine étape :** concevoir et comparer des protocoles cryptographiques qui respectent le parcours utilisateur déjà convenu, puis présenter une recommandation argumentée. Les choix produit du parcours ne sont pas à rouvrir. Après validation du protocole, réviser de façon coordonnée les contrats API, DTO, schémas, OpenAPI et tests. Ne pas développer l'orchestrateur complet ni PostgreSQL avant cette étape.
