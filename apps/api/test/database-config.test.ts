@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { loadDatabaseConfig } from "../src/db/database.js";
+import { createDatabasePool, loadDatabaseConfig } from "../src/db/database.js";
 
 const validEnvironment = {
   DATABASE_URL: "postgresql://kachima:secret@localhost:5432/kachima_test",
@@ -76,4 +76,19 @@ test("TLS mode is explicit and validated", () => {
     PG_SSL: "require",
   });
   assert.deepEqual(config.ssl, { rejectUnauthorized: true });
+});
+
+test("database pool registers the caller-owned idle-client error handler", async () => {
+  let handled = false;
+  const pool = createDatabasePool(
+    () => {
+      handled = true;
+    },
+    validEnvironment,
+  );
+
+  assert.equal(pool.listenerCount("error"), 1);
+  pool.emit("error", new Error("simulated idle client error"));
+  assert.equal(handled, true);
+  await pool.end();
 });
