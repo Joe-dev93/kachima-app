@@ -2,7 +2,7 @@
 
 **Dernière vérification :** 5 décembre 2026  
 **Branche contrôlée :** `main`  
-**Dernier commit de suivi vérifié avant cette mise à jour :** `102b4fd1fa1441c7d8c022df64bfe8c4dca68c55`  
+**Dernier commit de suivi vérifié avant cette mise à jour :** `2100dadda19ccf83ba3ddf1c972c7c1b7b8908fe`  
 **Dernier commit de code :** `ed95f495a8d603503ac1a848527e97514a021cb7`
 
 Ce document est le point de reprise opérationnel du projet. Il doit être actualisé après chaque étape significative. Il ne remplace pas les spécifications détaillées : il indique leur statut et les preuves présentes dans le dépôt.
@@ -66,7 +66,7 @@ La dernière exécution de la CI vérifiée pour le HEAD précédent à l'étude
 - Run : [47515854234](https://github.com/Joe-dev93/kachima-app/actions/runs/47515854234)
 - Résultat : `completed / success`.
 
-Les CI des commits documentaires `88de73f` et `8856cdc` sont réussies : [47516078222](https://github.com/Joe-dev93/kachima-app/actions/runs/47516078222) et [47516085300](https://github.com/Joe-dev93/kachima-app/actions/runs/47516085300). Les commits suivants et les derniers changements de code sont à contrôler ; voir les runs associés au HEAD courant avant de déclarer la CI finale verte.
+Les CI de la progression API précédente sont réussies, notamment le commit `815b327` : [47517729961](https://github.com/Joe-dev93/kachima-app/actions/runs/47517729961). La CI inclut désormais un service PostgreSQL réel, l'application de la migration et l'exécution des tests SQL. Le run du commit `58c199f` est réussi : [47517943563](https://github.com/Joe-dev93/kachima-app/actions/runs/47517943563). Le dernier correctif de syntaxe du test SQL est commité ; son run est en attente : [47518053870](https://github.com/Joe-dev93/kachima-app/actions/runs/47518053870). Ne pas déclarer la CI finale verte avant ce résultat.
 - Le workflow couvre les tests core, tests API, contrats OpenAPI, compilation API et vérification TypeScript.
 
 Cette réussite confirme les contrôles exécutés par la CI ; elle ne signifie pas que les fonctions de sécurité ou la persistance de production sont achevées.
@@ -146,5 +146,6 @@ Ne pas brancher le serveur sur le repository mémoire en production.
 | 2026-12-05 | Architecture d'orchestration mise à jour : sécurité reportée ; prochaine étape limitée à la migration PostgreSQL des métadonnées non secrètes. | `8dca967c5f7617948ec825d49619a78697a7e261` |
 | 2026-12-05 | Migration PostgreSQL initiale ajoutée pour les seules métadonnées non secrètes, avec contraintes d'intégrité et tests SQL sur PostgreSQL en CI. | `efafc701e7c03ec394f63c9b94cf3531d04b175f`, `12ac42f9fcdf8635da5e1e17f2c606b1a8d52ab4`, `640da377a1414f8187203e7464b60ffe4070daa4`, `58c199fd91818dfc551f15f6be457da4c9ce3386` |
 | 2026-12-05 | Modèle de persistance et orchestration actualisés ; migration initiale déclarée réalisée et prochaine étape définie : adaptateur PostgreSQL durable avec tests d'atomicité. | `612d138641c0acd61bcbb1a74dea58cd210895fc`, `102b4fd1fa1441c7d8c022df64bfe8c4dca68c55` |
+| 2026-12-05 | Correction de terminaison du bloc de test PostgreSQL et suivi de la CI mise à jour. | `2100dadda19ccf83ba3ddf1c972c7c1b7b8908fe` |
 
 À chaque mise à jour, ajouter une ligne indiquant le commit et le résultat des vérifications.
