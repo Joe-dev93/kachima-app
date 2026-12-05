@@ -33,5 +33,8 @@ jobs:
       - name: Tester les contrats OpenAPI
         run: npm run test:contracts
 
+      - name: Compiler l'API Fastify
+        run: npm run build --workspace=@kachima/api
+
       - name: Vérifier les types TypeScript
         run: npm run typecheck
