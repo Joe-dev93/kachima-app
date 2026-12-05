@@ -135,9 +135,12 @@ Bloqué avant implémentation complète :
 - **Réalisé :** types d'erreurs applicatives internes limités à des catégories sûres : `ACCESS_DENIED`, `CONFLICT`, `RATE_LIMITED`.
 - **Réalisé :** traduction HTTP de ces catégories en `401`, `409` et `429`, avec réponse d'accès générique qui ne révèle pas la cause précise.
 - **Réalisé :** tests Fastify vérifiant les statuts, codes de réponse et l'absence de fuite de détails dans le refus d'accès.
-- **À faire :** définir l'injection des dépendances de l'orchestrateur sans implémentation factice.
-- **À faire :** définir les tests structurels d'orchestration avec dépendances explicitement simulées, sans prétendre tester la cryptographie.
-- **À faire :** vérifier la cohérence de la validation temporelle et des règles de transition déjà décidées.
+- **Réalisé avant ce lot :** injection des services à la frontière HTTP par `buildApp(messageServices)` ; les routes reçoivent explicitement `MessageApiServices`.
+- **Réalisé avant ce lot :** test d'intégration HTTP des trois opérations avec services injectés dans `apps/api/test/messages-routes.test.ts`. Ces tests valident le câblage route → service, pas la sécurité métier.
+- **Réalisé :** les erreurs applicatives sûres et leur traduction HTTP sont testées.
+- **À faire :** concevoir les ports et la composition de l'orchestrateur métier réel. Ne pas dupliquer l'injection HTTP existante ni créer des implémentations factices.
+- **À faire :** compléter les tests structurels au niveau de ce nouvel orchestrateur, une fois ses responsabilités et ports définis.
+- **À vérifier lors de l'orchestration :** convertir `expiresAt` en date, la comparer à l'horloge serveur et refuser toute date passée ; le repository mémoire vérifie déjà que `expiresAt` est strictement postérieure à `createdAt`.
 
 ### Lot B — Après spécification et validation des protocoles
 - Implémenter les adaptateurs de vérification des preuves.
@@ -161,6 +164,8 @@ Bloqué avant implémentation complète :
 
 ## 8. Prochaine action exacte
 
-Le prochain travail de code autorisé indépendamment des protocoles cryptographiques est le **Lot A** : concevoir les types d'erreurs métier internes et la stratégie d'injection des dépendances, puis ajouter les tests d'orchestration structurels. Ce lot ne doit pas implémenter de vérificateur de code, de preuve de révocation, de grant, d'idempotence supposée ou de stockage sensible.
+L'injection HTTP et les tests route → service existent déjà ; ils sont considérés comme réalisés et ne doivent pas être recommencés.
 
-Avant de coder, vérifier à nouveau le HEAD et ce document. Ne pas modifier les contrats API V1 ni les routes existantes, sauf défaut démontré par un test.
+**Point bloquant à résoudre avant l'orchestrateur :** le DTO et le schéma de création exigent `accessCode` dans `POST /v1/messages`, alors que `docs/api-contrats-v1.md` indique que le code à quatre chiffres est transmis uniquement dans la requête d'autorisation. La sémantique actuelle est donc contradictoire. Il faut arrêter cette règle fonctionnelle avant de définir le port de création et son traitement sécurisé. Ne pas corriger unilatéralement le contrat validé.
+
+Après résolution de ce point, définir les ports métier et leur composition, puis écrire les tests structurels de l'orchestrateur. Les vérificateurs cryptographiques, grants, idempotence et anti-abus restent bloqués tant que leurs protocoles ne sont pas spécifiés. Ne pas brancher le serveur sur un faux service ni sur le repository mémoire en production.
