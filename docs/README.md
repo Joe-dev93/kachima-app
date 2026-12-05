@@ -5,7 +5,7 @@ Ce dossier regroupe les spécifications fonctionnelles, l'architecture, les déc
 ## Documents
 
 - [État de référence du projet](ETAT-PROJET-KACHIMA.md) — source de vérité opérationnelle : validé, réalisé, en cours, restant et prochaine action exacte.
-- [Spécification de sécurité — accès et déverrouillage V1](protocole-acces-deverrouillage-v1.md) — proposition à valider : code court, secret aléatoire, autorisation serveur et menaces.
+- [Spécification de sécurité — accès et déverrouillage V1](protocole-acces-deverrouillage-v1.md) — étude comparative et candidate OPAQUE : code à quatre chiffres, clé d’exportation côté client, menaces et limites de compromission.
 - [Orchestration applicative API V1](architecture-orchestration-applicative-v1.md) — responsabilités, séquences des trois opérations, dépendances bloquées et lots de réalisation.
 
 - [Architecture fonctionnelle V1](architecture-fonctionnelle-v1.md) — parcours expéditeur/destinataire, rôle des composants, flux de données, règles retenues et points de sécurité à résoudre.
