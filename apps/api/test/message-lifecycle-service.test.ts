@@ -13,13 +13,27 @@ test("creates message metadata through the repository", async () => {
 
   const message = await service.createActiveMessageMetadata({
     messageReference: "service-created-message",
-    createdAt,
     expiresAt: null,
   });
 
   assert.equal(message.messageReference, "service-created-message");
   assert.equal(message.status, "active");
+  assert.equal(message.createdAt.toISOString(), createdAt.toISOString());
   assert.equal(await repository.count(), 1);
+});
+
+test("rejects an expiration date that is not later than the server creation time", async () => {
+  const repository = new InMemoryMessageRepository();
+  const service = new MessageLifecycleService(repository, () => createdAt);
+
+  await assert.rejects(
+    () =>
+      service.createActiveMessageMetadata({
+        messageReference: "service-expired-at-creation",
+        expiresAt: new Date("2026-12-05T10:00:00.000Z"),
+      }),
+  );
+  assert.equal(await repository.count(), 0);
 });
 
 test("registers an authorization using the injected clock", async () => {
