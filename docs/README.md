@@ -13,5 +13,6 @@ Ce dossier regroupe les spécifications fonctionnelles, l'architecture, les déc
 - [Contrats de données du service de sécurité V1](contrats-donnees-service-securite-v1.md) — données reçues, conservées, vérifiées et retournées par le service minimal.
 - [Contrats API V1](api-contrats-v1.md) — opérations d'enregistrement, d'autorisation de lecture et de révocation ; V1 validée fonctionnellement.
 - [Schémas OpenAPI V1](openapi-v1.yaml) — formalisation des requêtes et réponses JSON, en maintenant opaques les champs cryptographiques non spécifiés.
+- [Tests de contrats API V1](tests-contrats-api-v1.md) — périmètre des tests automatisés, commande d'exécution et limites de couverture.
 
 Les documents de spécification distinguent les décisions retenues des hypothèses et des sujets qui nécessitent encore validation. Aucune garantie de sécurité ou de compatibilité avec les plateformes tierces ne doit être annoncée avant les tests correspondants.
