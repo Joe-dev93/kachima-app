@@ -1,0 +1,6 @@
+{
+  "name": "@kachima/steganography",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Encodage et extraction stéganographique KACHIMA"
+}
