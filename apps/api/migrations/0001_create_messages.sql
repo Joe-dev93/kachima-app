@@ -12,7 +12,7 @@ CREATE TABLE messages (
   revoked_at timestamptz,
 
   CONSTRAINT messages_reference_nonempty
-    CHECK (length(btrim(message_reference)) > 0),
+    CHECK (message_reference ~ '[^[:space:]]'),
 
   CONSTRAINT messages_reference_unique
     UNIQUE (message_reference),
@@ -40,15 +40,18 @@ CREATE TABLE messages (
       OR
       (status = 'consumed'
         AND first_authorized_at IS NOT NULL
-        AND revoked_at IS NULL)
+        AND revoked_at IS NULL
+        AND (expires_at IS NULL OR first_authorized_at < expires_at))
       OR
       (status = 'expired'
         AND first_authorized_at IS NULL
-        AND revoked_at IS NULL)
+        AND revoked_at IS NULL
+        AND expires_at IS NOT NULL)
       OR
       (status = 'revoked'
         AND first_authorized_at IS NULL
-        AND revoked_at IS NOT NULL)
+        AND revoked_at IS NOT NULL
+        AND (expires_at IS NULL OR revoked_at < expires_at))
     )
 );
 
