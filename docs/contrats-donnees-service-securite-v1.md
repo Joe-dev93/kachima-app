@@ -1,6 +1,6 @@
 # Contrats de données du service de sécurité — V1
 
-**Statut :** proposition de contrats fonctionnels à valider.  
+**Statut :** V1 validée comme base fonctionnelle ; les détails cryptographiques et opérationnels restent à spécifier.  
 **Portée :** données échangées et conservées par l'API minimale, sans définir le protocole cryptographique ni le schéma SQL définitif.
 
 ## 1. Règles directrices
