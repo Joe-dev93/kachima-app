@@ -1,0 +1,271 @@
+openapi: 3.1.0
+info:
+  title: KACHIMA Security API
+  version: 1.0.0
+  description: |
+    Contrats HTTP de KACHIMA. Cette spécification formalise uniquement
+    les échanges fonctionnels validés. Les formats cryptographiques,
+    la remise du secret et les paramètres anti-abus restent à spécifier.
+servers:
+  - url: https://api.example.invalid
+    description: URL illustrative — à remplacer avant déploiement.
+paths:
+  /v1/messages:
+    post:
+      operationId: createMessage
+      summary: Enregistrer un message préparé par le client
+      description: |
+        Le serveur reçoit les métadonnées et le matériel protégé opaque.
+        Il ne reçoit ni photo, ni paquet secret embarqué, ni message en clair.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMessageRequest'
+      responses:
+        '201':
+          description: Message enregistré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateMessageResponse'
+        '400':
+          description: Requête invalide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: Conflit d'idempotence
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '413':
+          description: Corps trop volumineux
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: Limitation temporaire
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /v1/messages/{messageReference}/authorize:
+    post:
+      operationId: authorizeMessageRead
+      summary: Demander une autorisation de lecture
+      parameters:
+        - $ref: '#/components/parameters/MessageReference'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorizeMessageRequest'
+      responses:
+        '200':
+          description: Autorisation temporaire accordée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorizeMessageResponse'
+        '400':
+          description: Requête invalide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Accès refusé — réponse générique
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: Limitation temporaire
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /v1/messages/{messageReference}/revoke:
+    post:
+      operationId: revokeMessage
+      summary: Révoquer un message
+      parameters:
+        - $ref: '#/components/parameters/MessageReference'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeMessageRequest'
+      responses:
+        '200':
+          description: Message révoqué
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevokeMessageResponse'
+        '400':
+          description: Requête invalide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Preuve de révocation invalide
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: Transition incompatible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+components:
+  parameters:
+    MessageReference:
+      name: messageReference
+      in: path
+      required: true
+      description: Référence opaque du message ; format à préciser.
+      schema:
+        type: string
+  schemas:
+    CreateMessageRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - clientRequestId
+        - accessCode
+        - protectedUnlockMaterial
+      properties:
+        clientRequestId:
+          type: string
+          description: Identifiant aléatoire client pour l'idempotence ; format à préciser.
+        accessCode:
+          type: string
+          pattern: '^[0-9]{4}$'
+          description: Code d'accès à quatre chiffres ASCII. Ne jamais journaliser.
+        protectedUnlockMaterial:
+          type: string
+          description: Matériel opaque protégé ; format et taille maximale non définis.
+        expiresAt:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+          default: null
+    CreateMessageResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - messageReference
+        - status
+        - createdAt
+        - expiresAt
+      properties:
+        messageReference:
+          type: string
+          description: Référence opaque générée par le serveur.
+        status:
+          const: active
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          oneOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+        revocationCredential:
+          type: string
+          description: Preuve secrète remise une seule fois si le modèle de révocation la retient.
+    AuthorizeMessageRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - readRequestId
+        - accessCode
+      properties:
+        readRequestId:
+          type: string
+          description: Identifiant aléatoire de demande ; format à préciser.
+        accessCode:
+          type: string
+          pattern: '^[0-9]{4}$'
+          description: Code d'accès à quatre chiffres ASCII. Ne jamais journaliser.
+        challengeResponse:
+          oneOf:
+            - type: string
+            - type: 'null'
+          description: Réservé au futur mécanisme de chiffre supplémentaire ; non interprété en V1.
+    AuthorizeMessageResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - authorizationGrant
+        - grantExpiresAt
+        - accessState
+      properties:
+        authorizationGrant:
+          type: string
+          description: Jeton opaque temporaire ; sémantique et format à définir.
+        grantExpiresAt:
+          type: string
+          format: date-time
+        accessState:
+          type: string
+          enum:
+            - first_authorization
+            - subsequent_authorization
+    RevokeMessageRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - revocationCredential
+      properties:
+        revocationCredential:
+          type: string
+          description: Preuve secrète de révocation ; ne jamais journaliser.
+    RevokeMessageResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - messageReference
+        - status
+        - revokedAt
+      properties:
+        messageReference:
+          type: string
+        status:
+          const: revoked
+        revokedAt:
+          type: string
+          format: date-time
+    ApiError:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required:
+            - code
+            - message
+            - requestId
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            requestId:
+              type: string
