@@ -29,7 +29,9 @@ try {
     await app.listen({ port, host });
   }
 } catch {
-  process.exitCode = 1;
+  if (!runtime.isClosing) {
+    process.exitCode = 1;
+  }
   uninstallShutdownHandlers();
   try {
     await runtime.close();
