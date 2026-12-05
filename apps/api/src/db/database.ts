@@ -59,6 +59,17 @@ export function loadDatabaseConfig(
     throw new Error("DATABASE_URL must identify a PostgreSQL host and database");
   }
 
+  const connectionStringTlsParameters = [
+    "ssl",
+    "sslmode",
+    "sslcert",
+    "sslkey",
+    "sslrootcert",
+  ];
+  if (connectionStringTlsParameters.some((parameter) => parsedUrl.searchParams.has(parameter))) {
+    throw new Error("Configure PostgreSQL TLS with PG_SSL, not DATABASE_URL query parameters");
+  }
+
   const production = env.NODE_ENV === "production";
   const sslMode = (env.PG_SSL ?? (production ? "require" : "disable")).toLowerCase();
 
