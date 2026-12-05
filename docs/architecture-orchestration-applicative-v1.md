@@ -132,10 +132,12 @@ Bloqué avant implémentation complète :
 ## 6. Découpage de réalisation
 
 ### Lot A — Préparation indépendante des protocoles sensibles
-- Définir les types d'erreurs métier internes et leur traduction HTTP, en cohérence avec les contrats existants.
-- Définir l'injection des dépendances de l'orchestrateur sans implémentation factice.
-- Définir les cas de tests d'orchestration avec dépendances explicitement simulées, sans prétendre tester la cryptographie.
-- Clarifier la validation temporelle et les règles de transition déjà décidées.
+- **Réalisé :** types d'erreurs applicatives internes limités à des catégories sûres : `ACCESS_DENIED`, `CONFLICT`, `RATE_LIMITED`.
+- **Réalisé :** traduction HTTP de ces catégories en `401`, `409` et `429`, avec réponse d'accès générique qui ne révèle pas la cause précise.
+- **Réalisé :** tests Fastify vérifiant les statuts, codes de réponse et l'absence de fuite de détails dans le refus d'accès.
+- **À faire :** définir l'injection des dépendances de l'orchestrateur sans implémentation factice.
+- **À faire :** définir les tests structurels d'orchestration avec dépendances explicitement simulées, sans prétendre tester la cryptographie.
+- **À faire :** vérifier la cohérence de la validation temporelle et des règles de transition déjà décidées.
 
 ### Lot B — Après spécification et validation des protocoles
 - Implémenter les adaptateurs de vérification des preuves.
