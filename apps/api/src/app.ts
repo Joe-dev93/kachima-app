@@ -15,7 +15,7 @@ export function buildApp(messageServices?: MessageApiServices): FastifyInstance<
   });
 
   if (messageServices) {
-    void registerMessageRoutes(app, messageServices);
+    registerMessageRoutes(app, messageServices);
   }
 
   app.get("/health", async () => ({
