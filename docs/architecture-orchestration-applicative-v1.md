@@ -1,0 +1,164 @@
+# Orchestration applicative de l'API KACHIMA — V1
+
+**Statut :** conception de l'orchestration établie à partir du code existant ; aucun protocole cryptographique nouveau n'est défini ici.  
+**Base auditée :** commit `947c4b385f07dda1d4d6f67a95f4f5590a2f16e2` sur `main`.
+
+## 1. Objet et limites
+
+Ce document décrit comment les trois opérations API doivent être coordonnées entre les routes Fastify, les services applicatifs, les contrôles de sécurité et le repository.
+
+Il ne redéfinit pas les contrats HTTP V1 déjà validés. Il ne spécifie pas non plus :
+- la dérivation ou la vérification cryptographique du code à quatre chiffres ;
+- le format ou la protection de `protectedUnlockMaterial` ;
+- la remise du secret de déchiffrement ;
+- le format et les droits d'un `authorizationGrant` ;
+- la génération et la vérification de la preuve de révocation ;
+- les seuils et fenêtres anti-abus.
+
+Aucun composant factice ou mécanisme de sécurité temporaire ne doit être introduit pour faire fonctionner artificiellement les routes.
+
+## 2. Éléments existants à réutiliser
+
+Les éléments suivants existent déjà et ne doivent pas être réécrits :
+- `MessageApiServices` : contrat applicatif consommé par les routes.
+- `MessageLifecycleService` : délégation des transitions au repository après vérification des preuves.
+- `MessageRepository` : frontière de persistance des seules métadonnées non secrètes.
+- `InMemoryMessageRepository` : adaptateur de test/local non durable.
+- `registerMessageRoutes` : trois routes HTTP et validation des schémas.
+- Tests des routes, du repository mémoire, du cycle de vie et OpenAPI.
+
+La classe `MessageLifecycleService` n'implémente pas `MessageApiServices` et le précise volontairement. Elle ne constitue donc pas l'orchestrateur complet.
+
+## 3. Responsabilités et frontières
+
+| Composant | Responsabilité | État |
+|---|---|---|
+| Routes Fastify | Validation HTTP, extraction des entrées, appel du service, statut HTTP | Réalisé |
+| `MessageApiServices` | Contrat des trois opérations applicatives | Réalisé |
+| Orchestrateur applicatif | Coordonne les opérations, dépendances et résultats | À implémenter après définition des ports |
+| `MessageLifecycleService` | Applique les transitions via le repository après preuve vérifiée | Réalisé comme composant intermédiaire |
+| `MessageRepository` | Persistance et transitions atomiques des métadonnées | Interface réalisée |
+| Adaptateur PostgreSQL | Persistance durable, contraintes et atomicité inter-processus | Absent |
+| Vérification des preuves | Vérification du code et de la preuve de révocation | Bloquée par spécification sécurité |
+| Gestion des grants | Création, durée, usage et invalidation des autorisations | Bloquée par protocole |
+| Idempotence | Répétition sûre des demandes de création et d'autorisation | À spécifier ; ne pas coder par comparaison naïve |
+| Anti-abus | Compteurs, fenêtres, blocages et règles de déblocage | À spécifier avant Redis |
+
+## 4. Orchestration attendue par opération
+
+### 4.1 Création — `POST /v1/messages`
+
+Entrée déjà définie par le contrat :
+- `clientRequestId` ;
+- `accessCode` ;
+- `protectedUnlockMaterial` ;
+- `expiresAt` facultatif.
+
+Séquence cible :
+1. Recevoir une entrée validée par Fastify.
+2. Contrôler les règles temporelles et métier de la date d'expiration.
+3. Traiter `clientRequestId` selon une règle d'idempotence sûre et documentée.
+4. Préparer les éléments de vérification et de protection nécessaires sans conserver le code brut.
+5. Générer la référence opaque côté serveur.
+6. Persister atomiquement les métadonnées et les éléments protégés autorisés.
+7. Retourner la réponse contractuelle, y compris une preuve de révocation uniquement si le protocole retenu l'exige et la définit.
+
+Bloqué avant implémentation complète :
+- la préparation du vérificateur du code ;
+- le format, la protection et le stockage de `protectedUnlockMaterial` ;
+- la stratégie d'idempotence et la comparaison sûre des répétitions ;
+- la génération et la remise de la preuve de révocation ;
+- le schéma de persistance nécessaire à ces éléments.
+
+Point à ne pas masquer : le contrat actuel comporte `accessCode` dans la requête de création, tandis que le flux d'autorisation le demande également. La sémantique exacte de l'enregistrement et de la vérification doit rester conforme au protocole de sécurité à valider ; aucune interprétation supplémentaire n'est ajoutée ici.
+
+### 4.2 Autorisation — `POST /v1/messages/:messageReference/authorize`
+
+Entrée déjà définie :
+- référence dans le chemin ;
+- `readRequestId` ;
+- `accessCode` ;
+- `challengeResponse` facultatif/réservé.
+
+Séquence cible :
+1. Recevoir une entrée validée.
+2. Appliquer la règle d'idempotence de `readRequestId`.
+3. Appliquer les contrôles anti-abus avant toute vérification sensible.
+4. Vérifier la preuve d'accès avec le mécanisme de sécurité validé.
+5. Vérifier l'état et l'expiration du message.
+6. Enregistrer atomiquement la première autorisation ou l'accès ultérieur selon le protocole approuvé.
+7. Émettre ou retrouver l'autorisation temporaire idempotente.
+8. Retourner la réponse contractuelle sans exposer de clé ou secret non prévu.
+
+Bloqué avant implémentation complète :
+- vérification sûre du code et protection contre les essais hors ligne ;
+- règles anti-abus et stockage temporaire ;
+- comportement de rejeu et idempotence de `readRequestId` ;
+- protocole des accès ultérieurs et du challenge ;
+- format, durée, portée, usage et invalidation du grant ;
+- relation exacte entre grant et remise du matériel nécessaire au déchiffrement local.
+
+### 4.3 Révocation — `POST /v1/messages/:messageReference/revoke`
+
+Entrée déjà définie :
+- référence dans le chemin ;
+- `revocationCredential`.
+
+Séquence cible :
+1. Recevoir une entrée validée.
+2. Vérifier la preuve de révocation sans la journaliser ni la persister en clair.
+3. Appliquer atomiquement la transition autorisée via le repository.
+4. Invalider les grants et autorisations encore utilisables selon le protocole retenu.
+5. Retourner la réponse contractuelle avec un comportement idempotent défini.
+
+Bloqué avant implémentation complète :
+- génération, remise, format et vérification de la preuve ;
+- stockage éventuel d'un vérificateur ;
+- définition du comportement exact d'une répétition ;
+- invalidation cohérente des autorisations en présence de PostgreSQL et Redis.
+
+## 5. Règles d'architecture à respecter
+
+1. Les routes Fastify ne contiennent aucune logique cryptographique ou de persistance.
+2. Les services applicatifs ne manipulent pas directement Fastify.
+3. Les secrets bruts ne franchissent jamais la frontière du repository de métadonnées.
+4. Le repository ne décide pas si une preuve est valide ; il applique les transitions après autorisation de la couche applicative.
+5. Les transitions critiques doivent être atomiques dans l'adaptateur PostgreSQL, y compris entre plusieurs processus.
+6. Les réponses d'échec d'autorisation restent génériques conformément au contrat.
+7. Les erreurs internes ne doivent exposer ni valeur d'entrée sensible, ni détails cryptographiques.
+8. Aucun grant ne doit être retourné tant que son sémantique et son protocole de consommation ne sont pas définis.
+9. L'absence de service applicatif réel au démarrage ne doit pas être contournée par un faux service ou par l'adaptateur mémoire en production.
+
+## 6. Découpage de réalisation
+
+### Lot A — Préparation indépendante des protocoles sensibles
+- Définir les types d'erreurs métier internes et leur traduction HTTP, en cohérence avec les contrats existants.
+- Définir l'injection des dépendances de l'orchestrateur sans implémentation factice.
+- Définir les cas de tests d'orchestration avec dépendances explicitement simulées, sans prétendre tester la cryptographie.
+- Clarifier la validation temporelle et les règles de transition déjà décidées.
+
+### Lot B — Après spécification et validation des protocoles
+- Implémenter les adaptateurs de vérification des preuves.
+- Implémenter idempotence, anti-abus et gestion des grants selon les contrats approuvés.
+- Implémenter les opérations applicatives complètes et leurs tests de sécurité.
+
+### Lot C — Persistance durable
+- Adapter le repository à PostgreSQL et prouver l'atomicité sous concurrence.
+- Définir et exécuter les migrations limitées aux données autorisées.
+- Ajouter Redis pour les données temporaires dont les TTL et sémantiques ont été décidés.
+- Brancher les services réels au démarrage seulement lorsque leurs dépendances obligatoires sont disponibles.
+
+## 7. Critères d'acceptation avant branchement du serveur
+
+- Les trois méthodes de `MessageApiServices` sont implémentées par un service applicatif réel.
+- Aucun secret brut n'est transmis au repository ou aux logs.
+- Les erreurs métier sont traduites conformément aux contrats et ne révèlent pas l'existence d'un message lors d'un refus d'accès.
+- Idempotence, anti-abus, expiration, concurrence, révocation et grants disposent de tests adaptés.
+- Le stockage de production est durable et atomique.
+- Le serveur ne démarre pas avec des dépendances de sécurité manquantes ou simulées.
+
+## 8. Prochaine action exacte
+
+Le prochain travail de code autorisé indépendamment des protocoles cryptographiques est le **Lot A** : concevoir les types d'erreurs métier internes et la stratégie d'injection des dépendances, puis ajouter les tests d'orchestration structurels. Ce lot ne doit pas implémenter de vérificateur de code, de preuve de révocation, de grant, d'idempotence supposée ou de stockage sensible.
+
+Avant de coder, vérifier à nouveau le HEAD et ce document. Ne pas modifier les contrats API V1 ni les routes existantes, sauf défaut démontré par un test.
