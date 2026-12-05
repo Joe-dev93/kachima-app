@@ -2,7 +2,7 @@
 
 **Dernière vérification :** 5 décembre 2026  
 **Branche contrôlée :** `main`  
-**Dernier commit de suivi vérifié avant cette mise à jour :** `8dca967c5f7617948ec825d49619a78697a7e261`  
+**Dernier commit de suivi vérifié avant cette mise à jour :** `102b4fd1fa1441c7d8c022df64bfe8c4dca68c55`  
 **Dernier commit de code :** `ed95f495a8d603503ac1a848527e97514a021cb7`
 
 Ce document est le point de reprise opérationnel du projet. Il doit être actualisé après chaque étape significative. Il ne remplace pas les spécifications détaillées : il indique leur statut et les preuves présentes dans le dépôt.
@@ -123,7 +123,9 @@ La conception de l'orchestration est consignée dans `docs/architecture-orchestr
 
 **Dernière progression API indépendante de ce protocole :** `MessageLifecycleService.createActiveMessageMetadata` produit désormais `createdAt` avec l'horloge serveur injectée. L'appelant ne peut plus fournir cette date. Un test vérifie l'horodatage et le refus d'une expiration égale à l'instant de création. Fichiers : `apps/api/src/messages/message-lifecycle-service.ts` et `apps/api/test/message-lifecycle-service.test.ts`. Commits : `ae957432ba90546fc536717ed8a963ffcefead5c`, `ed95f495a8d603503ac1a848527e97514a021cb7`.
 
-**Prochaine action exacte :** préparer une migration PostgreSQL limitée à la table `messages` et aux seules métadonnées non secrètes prévues dans `docs/modele-persistance-v1.md` section 7, avec tests d'intégrité. Ne pas ajouter de vérificateur, de champ OPAQUE, de matériel de déverrouillage, de grant, de preuve de révocation ni de données anti-abus. Le branchement du repository en production attendra que l'orchestration et les règles de sécurité correspondantes soient prêtes.
+**Migration initiale réalisée :** `apps/api/migrations/0001_create_messages.sql` crée la table `messages` avec uniquement les métadonnées non secrètes. Les contraintes portent sur l'identifiant UUID, la référence opaque unique et non vide, les états autorisés, les dates cohérentes et les horodatages associés aux états. Les tests d'intégrité SQL se trouvent dans `apps/api/migrations/tests/0001_create_messages.test.sql` et sont exécutés sur un vrai service PostgreSQL dans la CI. Aucun pilote PostgreSQL ni repository durable n'est encore ajouté à l'application.
+
+**Prochaine action exacte :** ajouter le pilote PostgreSQL puis implémenter l'adaptateur durable `MessageRepository`, en garantissant l'atomicité des transitions et en testant les accès concurrents sur PostgreSQL. Ne pas brancher encore les routes au démarrage et ne pas ajouter de colonnes de vérification, OPAQUE, matériel de déverrouillage, grants, preuves de révocation ou données anti-abus. Le protocole d'accès/déverrouillage reste mis en pause.
 
 Ne pas brancher le serveur sur le repository mémoire en production.
 
@@ -142,5 +144,7 @@ Ne pas brancher le serveur sur le repository mémoire en production.
 | 2026-12-05 | Arbitrages restant à établir précisés : compromission du serveur unique ou OPRF à seuil, connexion obligatoire, budget de tentatives et évaluation de la bibliothèque. Aucune modification du code applicatif. | `7dc64fa8f91a785081f5d834702be2ab2db35873` |
 | 2026-12-05 | Protocole OPAQUE mis en pause à la demande de l'utilisateur ; reprise des travaux API indépendants. Horodatage de création désormais produit par l'horloge serveur injectée, avec test de date d'expiration à la frontière. | `ae957432ba90546fc536717ed8a963ffcefead5c`, `ed95f495a8d603503ac1a848527e97514a021cb7` |
 | 2026-12-05 | Architecture d'orchestration mise à jour : sécurité reportée ; prochaine étape limitée à la migration PostgreSQL des métadonnées non secrètes. | `8dca967c5f7617948ec825d49619a78697a7e261` |
+| 2026-12-05 | Migration PostgreSQL initiale ajoutée pour les seules métadonnées non secrètes, avec contraintes d'intégrité et tests SQL sur PostgreSQL en CI. | `efafc701e7c03ec394f63c9b94cf3531d04b175f`, `12ac42f9fcdf8635da5e1e17f2c606b1a8d52ab4`, `640da377a1414f8187203e7464b60ffe4070daa4`, `58c199fd91818dfc551f15f6be457da4c9ce3386` |
+| 2026-12-05 | Modèle de persistance et orchestration actualisés ; migration initiale déclarée réalisée et prochaine étape définie : adaptateur PostgreSQL durable avec tests d'atomicité. | `612d138641c0acd61bcbb1a74dea58cd210895fc`, `102b4fd1fa1441c7d8c022df64bfe8c4dca68c55` |
 
 À chaque mise à jour, ajouter une ligne indiquant le commit et le résultat des vérifications.
