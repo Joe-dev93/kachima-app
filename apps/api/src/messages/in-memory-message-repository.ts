@@ -8,19 +8,15 @@ import type {
   RevocationResult,
 } from "./message-repository.js";
 
-export class DuplicateMessageReferenceError extends Error {
-  constructor(messageReference: string) {
-    super(`Message reference already exists: ${messageReference}`);
-    this.name = "DuplicateMessageReferenceError";
-  }
-}
+import {
+  DuplicateMessageReferenceError,
+  InvalidMessageRecordError,
+} from "./message-repository-errors.js";
 
-export class InvalidMessageRecordError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "InvalidMessageRecordError";
-  }
-}
+export {
+  DuplicateMessageReferenceError,
+  InvalidMessageRecordError,
+} from "./message-repository-errors.js";
 
 function copyMessage(message: PersistedMessage): PersistedMessage {
   return {
