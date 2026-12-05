@@ -74,17 +74,26 @@ export function installShutdownHandlers(
   runtime: Pick<ApiRuntime, "close">,
   signalSource: ShutdownSignalSource = process,
 ): () => void {
+  let installed = true;
+  const uninstall = (): void => {
+    if (!installed) return;
+    installed = false;
+    signalSource.off("SIGINT", handleSignal);
+    signalSource.off("SIGTERM", handleSignal);
+  };
+
   const handleSignal = (): void => {
-    void runtime.close().catch(() => {
-      signalSource.exitCode = 1;
-    });
+    void runtime.close().then(
+      uninstall,
+      () => {
+        signalSource.exitCode = 1;
+        uninstall();
+      },
+    );
   };
 
   signalSource.on("SIGINT", handleSignal);
   signalSource.on("SIGTERM", handleSignal);
 
-  return () => {
-    signalSource.off("SIGINT", handleSignal);
-    signalSource.off("SIGTERM", handleSignal);
-  };
+  return uninstall;
 }
