@@ -1,0 +1,118 @@
+# État de référence du projet KACHIMA
+
+**Dernière vérification :** 5 décembre 2026  
+**Branche contrôlée :** `main`  
+**Commit de référence au moment de l'audit :** `74c10b2d98820bf08a441e60b5132c659d503b23`
+
+Ce document est le point de reprise opérationnel du projet. Il doit être actualisé après chaque étape significative. Il ne remplace pas les spécifications détaillées : il indique leur statut et les preuves présentes dans le dépôt.
+
+## 1. Règles de suivi
+
+- Ne pas recommencer une tâche marquée **RÉALISÉE** ou **VALIDÉE** sans raison technique démontrée.
+- Avant toute modification, vérifier le dépôt, le dernier commit, les fichiers concernés et les tests existants.
+- Distinguer une décision validée, du code implémenté et du fonctionnement effectivement vérifié.
+- Une interface TypeScript ou une route HTTP ne prouve pas que le service métier complet est opérationnel.
+- Ne pas déclarer une fonctionnalité terminée si son implémentation réelle ou ses contrôles ne sont pas présents.
+- Les points de sécurité explicitement ouverts restent bloqués jusqu'à spécification et validation.
+- Après chaque intervention, actualiser ce document avec les fichiers modifiés, les tests exécutés, le résultat, le commit et la prochaine action exacte.
+
+## 2. VALIDÉ — décisions produit et architecture
+
+- KACHIMA n'est pas une messagerie. L'application prépare un message confidentiel et le partage au moyen des plateformes existantes.
+- La photo, le paquet secret embarqué et le message en clair ne doivent pas être transmis au serveur.
+- Le serveur minimal gère les métadonnées, les contrôles d'accès, le cycle de vie et les protections anti-abus.
+- Les échanges fonctionnels API V1 sont validés : création, autorisation de lecture et révocation.
+- Le cycle d'états comprend `draft`, `active`, `consumed`, `expired` et `revoked`. La première autorisation est enregistrée comme `consumed`, sans prétendre confirmer une lecture humaine.
+- Le socle technique validé dans ADR-002 est React Native/Expo/TypeScript, React/TypeScript pour le lecteur Web, Node.js/Fastify pour l'API, PostgreSQL, Redis et monorepo.
+- Le code à quatre chiffres n'est pas une clé cryptographique.
+
+**Références :** `docs/architecture-fonctionnelle-v1.md`, `docs/architecture-technique-v1.md`, `docs/decisions/ADR-001-service-securite-minimal.md`, `docs/decisions/ADR-002-socle-technique.md`, `docs/api-contrats-v1.md`, `docs/architecture-cycle-de-vie-v1.md`.
+
+## 3. RÉALISÉ — éléments présents dans le dépôt
+
+### Socle métier partagé
+- Package `@kachima/core`.
+- Vocabulaire et types de message, constantes produit.
+- Validation du texte (500 points de code Unicode) et validation du format du code à quatre chiffres.
+- Fonction `canTransitionMessageStatus` pour les transitions métier documentées.
+- Tests du package core.
+
+**Preuves :** `packages/core/src/message.ts`, `packages/core/src/message-lifecycle.ts`, `packages/core/test/`, `docs/implementation-001-noyau-metier.md`.
+
+### Contrats et routes API
+- DTO de création, autorisation et révocation.
+- Interface applicative `MessageApiServices`.
+- Trois routes Fastify : `POST /v1/messages`, `POST /v1/messages/:messageReference/authorize`, `POST /v1/messages/:messageReference/revoke`.
+- Validation des corps et paramètres, refus des propriétés inconnues.
+- Gestion générique des erreurs HTTP et route de santé.
+- Contrat OpenAPI et tests de contrat.
+
+**Preuves :** `apps/api/src/messages/contracts.ts`, `apps/api/src/messages/routes.ts`, `apps/api/src/messages/schemas.ts`, `apps/api/src/app.ts`, `docs/openapi-v1.yaml`, `apps/api/test/messages-routes.test.ts`, `apps/api/test/contracts/openapi.test.ts`.
+
+### Cycle de vie et repository mémoire
+- Interface `MessageRepository` limitée aux métadonnées non secrètes.
+- Adaptateur `InMemoryMessageRepository` : création, consultation, première autorisation, autorisations ultérieures, expiration et révocation.
+- Gestion de la concurrence dans un seul processus Node.js et tests associés.
+- `MessageLifecycleService` : délégation au repository avec horloge injectable, après vérification des preuves par une couche de sécurité externe.
+
+**Limite importante :** ce service est volontairement intermédiaire. Son commentaire et son implémentation précisent qu'il ne réalise pas la vérification des credentials, l'idempotence, la gestion des grants ni la livraison du secret. Il n'implémente pas `MessageApiServices`.
+
+**Preuves :** `apps/api/src/messages/message-repository.ts`, `apps/api/src/messages/in-memory-message-repository.ts`, `apps/api/src/messages/message-lifecycle-service.ts`, `apps/api/test/in-memory-message-repository.test.ts`, `apps/api/test/message-lifecycle-service.test.ts`.
+
+### CI
+La dernière exécution de la CI observée pour le commit de référence est réussie :
+- Run : [47508289592](https://github.com/Joe-dev93/kachima-app/actions/runs/47508289592)
+- Résultat : `completed / success`.
+- Le workflow couvre les tests core, tests API, contrats OpenAPI, compilation API et vérification TypeScript.
+
+Cette réussite confirme les contrôles exécutés par la CI ; elle ne signifie pas que les fonctions de sécurité ou la persistance de production sont achevées.
+
+## 4. EN COURS — état réel de l'API
+
+La structure HTTP et les contrats sont en place, mais le serveur démarré par `apps/api/src/server.ts` appelle actuellement `buildApp()` sans injecter de `MessageApiServices`. Les routes de messages ne sont donc pas montées dans le démarrage réel.
+
+Le repository actuellement disponible est en mémoire et explicitement non durable. Il sert aux tests et au développement local, pas au stockage de production.
+
+Il existe donc une base de code API testée, mais pas encore un service API métier complet et branché à un stockage durable.
+
+## 5. RESTANT — travaux non réalisés ou non vérifiés
+
+### Couche applicative de sécurité
+- Implémenter les services qui réalisent réellement le contrat `MessageApiServices`.
+- Définir et injecter les composants de vérification des preuves d'accès et de révocation.
+- Définir la stratégie d'idempotence de création et d'autorisation, sans conserver le code brut.
+- Définir le cycle de vie, l'émission, l'expiration, l'usage et l'invalidation des grants.
+- Mapper les résultats métier vers les réponses et erreurs API prévues.
+
+### Persistance et exploitation
+- Adapter le repository à PostgreSQL avec opérations atomiques et contraintes d'intégrité.
+- Définir puis tester les migrations limitées aux métadonnées autorisées.
+- Définir et mettre en œuvre Redis uniquement après validation des règles de TTL, anti-abus, idempotence et autorisations temporaires.
+- Définir la politique de logs, de rétention, de purge, de limitation de tentatives et de gestion des erreurs opérationnelles.
+
+### Protocoles de sécurité volontairement bloqués
+Aucun développement improvisé ne doit être fait sur :
+- le format et la protection de `protectedUnlockMaterial` ;
+- la dérivation et la vérification du code à quatre chiffres ;
+- le mécanisme de remise sécurisée du secret de déchiffrement ;
+- le format et le rôle du `authorizationGrant` ;
+- la génération, la remise et la vérification de la preuve de révocation ;
+- le challenge supplémentaire pour les accès ultérieurs.
+
+**Références :** `docs/contrats-donnees-service-securite-v1.md`, `docs/api-contrats-v1.md`, `docs/modele-persistance-v1.md`.
+
+## 6. Prochaine action exacte
+
+La prochaine tâche n'est ni de refaire les contrats, ni de réécrire les routes, ni de recréer le repository mémoire.
+
+**Prochaine tâche :** réaliser une conception ciblée de l'orchestration applicative manquante, en partant de `MessageApiServices`, `MessageLifecycleService`, `MessageRepository` et des contrats déjà présents. Cette conception doit inventorier les dépendances de sécurité réellement nécessaires et les points bloqués par les protocoles non spécifiés. Aucun secret ou vérificateur fictif ne doit être implémenté.
+
+Avant de commencer cette tâche, vérifier ce document et le HEAD courant. Ne passer à PostgreSQL qu'après définition et validation des responsabilités applicatives et des opérations atomiques requises.
+
+## 7. Journal de suivi
+
+| Date | Événement | Référence |
+|---|---|---|
+| 2026-12-05 | État initial établi après audit du dépôt ; HEAD contrôlé et CI vérifiée. | `74c10b2d98820bf08a441e60b5132c659d503b23` |
+
+À chaque mise à jour, ajouter une ligne indiquant le commit et le résultat des vérifications.
