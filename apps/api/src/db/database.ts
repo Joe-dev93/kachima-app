@@ -102,7 +102,9 @@ export function createDatabasePool(
   if (typeof onPoolError !== "function") {
     throw new Error("A PostgreSQL pool error handler is required");
   }
-  return new Pool({
+  const pool = new Pool({
     ...loadDatabaseConfig(env),
   });
+  pool.on("error", onPoolError);
+  return pool;
 }
