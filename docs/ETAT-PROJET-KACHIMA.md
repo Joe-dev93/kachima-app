@@ -2,7 +2,7 @@
 
 **Dernière vérification :** 5 décembre 2026  
 **Branche contrôlée :** `main`  
-**Dernier commit de suivi :** `71464c169fc48d62756fd06daf2a7a211270c373`  
+**Dernier commit de suivi :** `bef6ad1d81f8b2a975b7320307c416918e0fba26`  
 **Dernier commit de code :** `0c5a639a6f1840d4e36023a1ce3ee78135f23866`
 
 Ce document est le point de reprise opérationnel du projet. Il doit être actualisé après chaque étape significative. Il ne remplace pas les spécifications détaillées : il indique leur statut et les preuves présentes dans le dépôt.
@@ -110,9 +110,11 @@ La conception de l'orchestration est consignée dans `docs/architecture-orchestr
 
 **Correction après vérification du code :** l'injection HTTP existe déjà dans `buildApp(messageServices)` et `apps/api/test/messages-routes.test.ts` teste les trois délégations route → service. Ces tâches ne sont donc pas à refaire. La CI du HEAD `0b6aab1` est réussie (run `47510269282`).
 
+**Décisions produit déjà convenues et à préserver :** code à quatre chiffres communiqué d'abord au destinataire par une plateforme existante ; partage ensuite de la photo et du lien du lecteur ; aucune installation requise côté destinataire ; affichage du message pendant 15 secondes après déchiffrement. Aucun deuxième secret long ne doit être imposé au parcours utilisateur.
+
 **Décision de sécurité issue de la reprise :** le code brut à quatre chiffres ne doit être transmis ni à la création ni à l'autorisation. La photo seule ne doit pas permettre de tester les 10 000 codes hors ligne. Cette règle est proposée dans `docs/protocole-acces-deverrouillage-v1.md` ; elle n'est pas encore implémentée.
 
-**Prochaine action exacte :** faire valider l'orientation de sécurité et les décisions produit de la spécification (secret aléatoire distinct, autorisation serveur indispensable ou non, comportement après révocation et nécessité d'un accès hors ligne). Après validation seulement, réviser ensemble les contrats API, DTO, schémas, OpenAPI et tests. Ne pas coder l'orchestrateur complet ni PostgreSQL avant cela. Les protocoles cryptographiques, grants, idempotence et anti-abus restent bloqués tant qu'ils ne sont pas spécifiés.
+**Prochaine action exacte :** concevoir et comparer des protocoles cryptographiques capables de respecter le parcours utilisateur déjà convenu : code court transmis séparément, sans transmission du code brut à l'API et sans essais hors ligne à partir de la photo seule. Présenter une recommandation argumentée avant toute modification des DTO, schémas, OpenAPI ou tests. Ne pas coder l'orchestrateur complet ni PostgreSQL avant validation du protocole. Les protocoles cryptographiques, grants, idempotence et anti-abus restent bloqués tant qu'ils ne sont pas spécifiés.
 
 Ne pas brancher le serveur sur le repository mémoire en production.
 
@@ -125,5 +127,6 @@ Ne pas brancher le serveur sur le repository mémoire en production.
 | 2026-12-05 | Première tranche Lot A : catégories d'erreurs applicatives sûres, mapping HTTP et tests ajoutés. Une assertion de test a échoué puis été corrigée ; CI finale réussie. | `e1df31296cc5d2688762c8abd3394cb49ac55018`, `92e320377b644c992db6dc767b0e8fefc5a1a95a`, `fb01282a88f52daf65880d8aee1886aa30f69381`, `0c5a639a6f1840d4e36023a1ce3ee78135f23866` |
 | 2026-12-05 | Audit de continuité : injection HTTP et tests des trois routes confirmés comme déjà réalisés ; prochaine étape corrigée pour traiter la contradiction `accessCode` entre DTO/schéma et contrat API. | `0b6aab13497336cdb21ddf8a70b01d51a775e994` |
 | 2026-12-05 | Proposition de spécification sécurité accès/déverrouillage ajoutée ; règles de non-transmission du PIN brut, menace hors ligne, options et décisions produit documentées. Aucune modification du code API ni des contrats effectuée. | `71464c169fc48d62756fd06daf2a7a211270c373` |
+| 2026-12-05 | Correction de la spécification pour préserver le parcours déjà validé : code 4 chiffres transmis d'abord via une plateforme existante, puis photo + lien, lecteur sans installation, affichage 15 secondes ; aucun secret long supplémentaire imposé. | `bef6ad1d81f8b2a975b7320307c416918e0fba26` |
 
 À chaque mise à jour, ajouter une ligne indiquant le commit et le résultat des vérifications.
