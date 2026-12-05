@@ -64,31 +64,91 @@ Le client prouve au serveur qu'il connaît le code, puis le serveur autorise une
 
 ### Option C — Secret aléatoire à forte entropie, distinct du code
 
-Un secret aléatoire généré sur l'appareil, avec une entropie suffisante (cible de conception à étudier, par exemple 128 bits), constitue le secret cryptographique principal. Il est remis au destinataire par un canal distinct de la photo. Le code à quatre chiffres peut rester une étape ergonomique locale, mais ne doit pas être présenté comme la source de sécurité cryptographique.
+Cette option ajoute un secret distinct à transmettre au destinataire. Elle apporte une marge cryptographique, mais **elle ne respecte pas le parcours KACHIMA déjà convenu**, qui prévoit uniquement le code à quatre chiffres communiqué séparément.
 
-- Avantage : la possession de la photo seule ne donne pas une liste de 10 000 essais permettant de retrouver le secret aléatoire.
-- Avantage : le serveur n'a pas besoin de connaître le code ni le secret de déchiffrement.
-- Limite : le partage d'un secret aléatoire distinct est moins simple qu'un code court ; il faut définir son format, sa remise, sa conservation et son effacement.
-- Limite : si le secret est déjà remis au destinataire et que le déchiffrement est entièrement local, une révocation ultérieure côté serveur ne peut pas effacer une copie déjà reçue ni empêcher un destinataire de réutiliser un secret qu'il possède.
+- Avantage : la possession de la photo seule ne donne pas une liste de 10 000 essais permettant de retrouver un secret aléatoire de forte entropie.
+- Limite produit : elle impose un deuxième secret et un canal de remise supplémentaire.
+- Conclusion : **non retenue pour le parcours produit actuel**. Elle ne doit pas être réintroduite comme exigence.
 
 ### Option D — Secret à forte entropie et autorisation serveur cryptographique
 
-Le contenu est protégé par un secret à forte entropie ; le serveur contrôle séparément l'accès à un élément nécessaire au déverrouillage, sans recevoir le contenu en clair ni le code brut. Une preuve cryptographique de connaissance peut être étudiée pour le code court, avec protections anti-abus en ligne.
-
-Des familles de protocoles comme PAKE et OPRF/VOPRF peuvent être étudiées, mais elles ne sont pas interchangeables et ne constituent pas, à elles seules, une architecture complète de chiffrement, de remise de clé et de révocation. Leur intégration doit s'appuyer sur un protocole standard adapté, des bibliothèques éprouvées et une revue indépendante. Aucune construction cryptographique maison ne doit être développée.
+Cette option combine un secret supplémentaire à forte entropie avec une autorisation serveur. Elle pourrait être pertinente dans un autre produit, mais ne répond pas à la contrainte KACHIMA actuelle puisqu'elle repose sur un secret utilisateur supplémentaire.
 
 - Avantage : séparation possible entre possession de la photo et autorisation active du serveur.
-- Avantage : le serveur peut refuser les nouvelles autorisations après révocation ou expiration.
-- Limite : conception et exploitation plus complexes ; il faut analyser la compromission du serveur, de ses clés, des bases et des clients.
-- Limite : la révocation ne peut pas retirer un secret ou un contenu déjà copié par un destinataire.
+- Limite produit : elle ajoute un secret que le destinataire devrait recevoir et conserver.
+- Conclusion : **non retenue pour le parcours produit actuel**.
 
-## 5. Orientation recommandée pour KACHIMA
+### Option E — OPAQUE avec clé d'exportation côté client
 
-La base de sécurité recommandée est **un secret aléatoire à forte entropie, indépendant du code à quatre chiffres**. Le code court ne doit jamais être l'unique facteur dont dépend la résistance au déchiffrement hors ligne.
+OPAQUE est un protocole PAKE augmenté (aPAKE) spécifié dans la RFC 9807. Il permet à un client d'utiliser un mot de passe sans le transmettre en clair au serveur. Lors de l'enregistrement, le client obtient une export_key que le serveur ne connaît pas ; lors d'une authentification ultérieure avec le même identifiant et le même mot de passe, le client retrouve cette même export_key. Le serveur conserve un enregistrement OPAQUE et participe à l'échange, mais ne reçoit pas cette clé d'exportation.
 
-Ensuite, il faut décider si le produit exige que le serveur puisse bloquer les nouvelles lectures après révocation. Si oui, la conception devra prévoir une autorisation serveur indispensable au déverrouillage, sans que le serveur reçoive le contenu ou la clé finale en clair. Un protocole PAKE/OPRF pourra être évalué dans ce cadre, mais uniquement après définition précise des entrées, sorties, clés détenues par chaque acteur et conséquences d'une compromission.
+Cette propriété offre une piste qui respecte le parcours existant : le code à quatre chiffres reste le seul code saisi et communiqué par l'utilisateur ; il sert de mot de passe OPAQUE, **pas de clé de chiffrement directe**.
 
-Cette orientation est une recommandation d'architecture, pas une validation cryptographique finale. Le choix du protocole, de la bibliothèque, des paramètres et du format des secrets nécessite une analyse technique dédiée et une revue de sécurité.
+- Avantage : le code brut n'est pas transmis au serveur.
+- Avantage : la photo peut contenir un contenu chiffré et une clé de contenu enveloppée par une clé dérivée de l'export_key. La photo seule ne contient alors pas le secret serveur OPRF nécessaire pour dériver cette clé d'enveloppe et tester les 10 000 codes hors ligne.
+- Avantage : le serveur ne connaît pas l'export_key ; la clé de contenu et le message restent déchiffrés sur le client.
+- Limite : l'inscription et l'authentification nécessitent un échange en ligne avec le service KACHIMA.
+- Limite majeure : la RFC 9807 précise qu'une compromission complète d'un serveur unique, incluant son secret OPRF et les enregistrements, permet une recherche exhaustive hors ligne. Une base de données copiée sans le secret OPRF est un scénario différent d'une compromission complète du serveur.
+- Limite : OPAQUE ne supprime pas les attaques en ligne ; le service doit limiter et comptabiliser les tentatives.
+- Limite : la RFC 9807 est un document informatif de l'IRTF, pas une norme Internet sur la voie Standards Track. La bibliothèque, ses versions, son audit et son intégration Web/mobile doivent être évalués avant toute adoption.
+
+**Statut : candidate prioritaire à l'étude, pas encore approuvée ni implémentée.**
+
+## 5. Orientation technique issue de l'étude — candidate OPAQUE
+
+La piste la plus cohérente avec les contraintes produit est **OPAQUE, avec une clé d'exportation utilisée côté client pour envelopper une clé de contenu aléatoire**. Cette architecture ne demande pas au destinataire un deuxième secret : il saisit le même code de quatre chiffres qu'il a reçu séparément.
+
+### 5.1. Séquence proposée
+
+**Création par l'expéditeur**
+
+1. L'application génère le code de quatre chiffres de manière uniformément aléatoire.
+2. Le client démarre un enregistrement OPAQUE pour un identifiant de credential propre au message (lié à la référence du message), en utilisant le code comme mot de passe OPAQUE. Le code est traité localement par la bibliothèque OPAQUE ; il n'est pas envoyé en clair.
+3. Le serveur retourne les paramètres d'enregistrement. Le client termine l'enregistrement et obtient deux éléments distincts : une export_key côté client et un enregistrement OPAQUE à transmettre au serveur. Le serveur conserve cet enregistrement, mais ne connaît pas l'export_key.
+4. Le client génère une clé de contenu aléatoire indépendante, chiffre le message localement avec un AEAD standard, puis enveloppe cette clé de contenu avec une clé dérivée de l'export_key au moyen d'une KDF standard.
+5. La photo contient le texte chiffré, les paramètres nécessaires au déchiffrement, la clé de contenu enveloppée et les identifiants/version nécessaires. Elle ne contient ni le code, ni l'export_key, ni l'enregistrement OPAQUE, ni le secret OPRF du serveur.
+6. L'expéditeur communique d'abord le code au destinataire par WhatsApp ou une autre plateforme existante, puis partage la photo et le lien Reader.
+
+**Lecture par le destinataire**
+
+1. Le destinataire ouvre le lien Reader, fournit la photo si le parcours technique l'exige, puis saisit le code mémorisé.
+2. Le Reader démarre l'échange OPAQUE avec la référence du message comme identifiant de credential et le code comme mot de passe.
+3. Le serveur participe à l'échange, vérifie l'authentification et l'état du message, applique les limites de tentatives et refuse si le message est expiré ou révoqué.
+4. Le client termine l'échange et récupère localement la même export_key que celle obtenue par l'expéditeur à l'enregistrement.
+5. Le Reader dérive localement la clé d'enveloppe, ouvre la clé de contenu, puis déchiffre le message dans le navigateur. Le message s'affiche 15 secondes ; cette durée ne peut pas empêcher une capture ou une copie par le destinataire.
+
+### 5.2. Séparation stricte des clés
+
+- **Code à quatre chiffres :** secret mémorisé par les deux utilisateurs ; entrée du protocole OPAQUE uniquement. Ce n'est pas une clé de chiffrement.
+- **Secret OPRF serveur :** secret opérationnel conservé hors de la base applicative et protégé séparément ; il participe au calcul OPAQUE.
+- **Export_key :** clé dérivée par OPAQUE et connue du client, pas du serveur ; elle sert à dériver la clé qui enveloppe la clé de contenu.
+- **Clé de contenu :** valeur aléatoire créée par l'expéditeur et utilisée localement pour chiffrer le message.
+- **Clé de session OPAQUE :** valeur de l'échange PAKE partagée avec le serveur ; elle ne doit **pas** être utilisée pour envelopper la clé de contenu, puisque le serveur la connaît aussi.
+
+Le serveur conserve les métadonnées et l'enregistrement OPAQUE nécessaires au protocole. Il ne reçoit ni photo, ni paquet secret, ni texte clair, ni code brut, ni export_key, ni clé de contenu en clair.
+
+### 5.3. Résistance selon le scénario de compromission
+
+| Scénario | Conséquence attendue / limite |
+|---|---|
+| Photo seule récupérée | Pas de vérification hors ligne des 10 000 codes : la photo ne contient ni l'enregistrement OPAQUE ni le secret OPRF serveur. |
+| Base applicative copiée, secret OPRF non compromis | Le risque est réduit si le secret OPRF est réellement séparé et absent des sauvegardes, journaux et environnements accessibles avec la base. Cela doit être vérifié par l'architecture d'exploitation. |
+| Attaques en ligne contre un message | Toujours possibles ; chaque démarrage d'authentification doit être comptabilisé, y compris les échanges abandonnés avant confirmation finale. Des limites par message, par source et globales sont nécessaires. |
+| Compromission complète d'un serveur OPAQUE unique | La RFC 9807 indique qu'un serveur compromis peut effectuer une recherche exhaustive hors ligne. Avec seulement 10 000 codes, ce risque est concret ; OPAQUE seul ne protège donc pas contre cette compromission complète. |
+| Compromission d'un seul nœud d'une architecture OPRF à seuil | Une architecture multi-serveurs à seuil pourrait réduire ce risque, selon son seuil et ses hypothèses de non-collusion. Son intégration à OPAQUE doit être spécifiée et revue ; ce n'est pas une option à improviser. |
+
+La RFC 9807 indique explicitement que l'attaque hors ligne après compromission du serveur unique est inévitable dans ce modèle, et cite les OPRF à seuil multi-serveurs comme piste pour la prévenir. Le travail TOPPSS est une référence de recherche sur les OPRF à seuil et la protection de secrets par mot de passe ; il ne constitue pas à lui seul une implémentation prête à intégrer à KACHIMA.
+
+### 5.4. Conséquences et points à valider avant adoption
+
+- **Connexion obligatoire :** l'enregistrement à la création et l'authentification à la lecture nécessitent le service KACHIMA en ligne. Sans réseau, le destinataire ne peut pas obtenir l'export_key par OPAQUE.
+- **Tentatives :** il faut définir un budget d'essais par message, une politique de temporisation et une protection contre les attaques distribuées sans créer une possibilité triviale de blocage malveillant du destinataire.
+- **Secrets serveur :** le secret OPRF doit être séparé de PostgreSQL, protégé par un composant de gestion de clés, avec accès limité et procédure de rotation. Un simple secret placé dans les variables d'environnement du même serveur applicatif ne constitue pas une séparation forte contre sa compromission.
+- **Seuil multi-serveurs :** si KACHIMA doit aussi résister à la compromission complète d'un serveur, il faudra étudier une OPRF à seuil et plusieurs domaines de confiance indépendants. Cette exigence augmente nettement le coût et la complexité.
+- **Bibliothèques :** opaque-ke 4.0.1 est documentée comme une implémentation Rust de la RFC 9807 ; les wrappers WebAssembly et React Native devront être évalués. L'audit NCC Group mentionné par le projet concerne une ancienne version (0.5.0), avec corrections annoncées en 1.2.0 ; il ne vaut pas audit de la version actuelle ni de l'intégration KACHIMA.
+- **Statut normatif :** la RFC 9807 est informative et n'est pas une norme Internet Standards Track. Il faudra une revue indépendante du protocole complet et de l'implémentation.
+
+**Conclusion provisoire :** OPAQUE est la meilleure candidate étudiée à ce stade pour conserver le code à quatre chiffres sans l'envoyer au serveur et empêcher les essais hors ligne à partir de la photo seule. Elle n'est pas encore validée pour la production. La décision finale dépend notamment du niveau de résistance attendu en cas de compromission du serveur et de l'acceptation d'une lecture nécessitant une connexion réseau.
 
 ## 6. Principes de conception non négociables
 
