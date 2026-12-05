@@ -54,3 +54,11 @@ Conserver le même langage visuel sur les futurs écrans : fond sombre, cyan et 
 - Il sélectionne la photo reçue depuis sa galerie ou ses fichiers.
 - Les étapes suivantes sont la saisie du code confidentiel, la révélation temporaire du message et son expiration.
 - Maquette illustrative : la sélection de fichier et le traitement cryptographique seront implémentés dans le lecteur Web.
+
+
+### Déverrouillage du lecteur Web
+- [Prototype vectoriel de l'écran de saisie du code — V1](prototypes/lecteur-web-code-kachima-v1.svg)
+- Saisie du code à quatre chiffres communiqué séparément.
+- Clavier numérique, effacement et validation.
+- Le compte à rebours de lecture de 15 secondes concerne l'affichage du message après déchiffrement réussi ; il ne démarre pas à la saisie du code.
+- Maquette illustrative : les contrôles et la vérification du code seront implémentés dans le lecteur Web.
