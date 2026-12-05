@@ -10,7 +10,7 @@ import {
 } from "../src/runtime.js";
 
 class FakeSignalSource implements ShutdownSignalSource {
-  exitCode: number | undefined;
+  exitCode: string | number | null | undefined;
   private readonly listeners = new Map<ShutdownSignal, Set<() => void>>([
     ["SIGINT", new Set()],
     ["SIGTERM", new Set()],
