@@ -186,7 +186,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'sensitive or content column found in messages';
   END IF;
-END
-$$;
+END;
+$;
 
 ROLLBACK;
