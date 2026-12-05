@@ -11,6 +11,7 @@ export function buildApp(messageServices?: MessageApiServices): FastifyInstance<
   const app = Fastify<Server>({
     // Logging stays disabled until the security logging policy is specified.
     logger: false,
+    ajv: { customOptions: { removeAdditional: false } },
     genReqId: () => randomUUID(),
   });
 
