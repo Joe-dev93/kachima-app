@@ -2,5 +2,8 @@
   "name": "@kachima/api",
   "version": "0.1.0",
   "private": true,
-  "description": "Service minimal de sécurité KACHIMA — Node.js et Fastify"
+  "description": "Service minimal de sécurité KACHIMA — Node.js et Fastify",
+  "scripts": {
+    "test:contracts": "tsx --test test/contracts/*.test.ts"
+  }
 }
