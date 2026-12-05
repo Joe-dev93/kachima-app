@@ -2,9 +2,8 @@
 
 **Dernière vérification :** 5 décembre 2026  
 **Branche :** `main`  
-**Dernier HEAD documentaire contrôlé :** `4a396efa75f27d7718917a6735f5151312436c28`  
-**Dernier commit de code contrôlé :** `1de23f54795a7b15873be5ea4102a98f0cf1130c`  
-**CI du dernier commit de code :** [47520671556](https://github.com/Joe-dev93/kachima-app/actions/runs/47520671556) — réussite.
+**Dernier lot de composition serveur :** commit de code `2080df12253f437d0ff613cc581146d5c4cce4c6` ; CI à vérifier.  
+**Dernière documentation de référence avant cette mise à jour :** commit `59f8efbeac18f1d1aff982603498a1467328c542`.
 
 Ce document est le point de reprise opérationnel. Il prévaut sur les anciens résumés de progression lorsque ceux-ci contredisent l'état vérifié du dépôt.
 
@@ -47,7 +46,7 @@ Ce document est le point de reprise opérationnel. Il prévaut sur les anciens r
 
 ### Configuration et migrations
 - `apps/api/src/db/database.ts` : validation de `DATABASE_URL`, paramètres bornés du pool, TLS vérifié en production, refus des paramètres TLS dans la query string de l'URL et callback obligatoire pour les erreurs des clients inactifs.
-- Le pool est explicitement détenu par son créateur ; celui-ci doit appeler `pool.end()` à l'arrêt. Il n'est pas encore créé dans `server.ts`.
+- `server.ts` crée un seul pool PostgreSQL après validation de configuration. Il vérifie la disponibilité de la base (`SELECT 1`) avant d'ouvrir le port HTTP. Le pool n'est pas injecté dans les routes métier.
 - `apps/api/src/db/migrate.ts` : runner de migrations ordonnées, verrou consultatif PostgreSQL, transaction par migration, table `schema_migrations`, empreinte SHA-256 et refus des migrations inconnues ou modifiées.
 - Commande : `npm run db:migrate --workspace=@kachima/api`.
 - La CI lance le runner deux fois pour vérifier l'idempotence, puis exécute les tests d'intégrité SQL.
@@ -65,9 +64,8 @@ La réussite de la CI ne signifie pas que les services métier, la sécurité de
 
 ## 5. Limites actuelles
 
-- `server.ts` appelle encore `buildApp()` sans `MessageApiServices` ; les routes métier ne sont donc pas activées au démarrage réel.
-- Le pool PostgreSQL et le repository durable ne sont pas encore injectés dans la composition HTTP.
-- Le pool dispose d'une fabrique et d'un contrat de fermeture, mais le branchement des signaux d'arrêt du serveur sera réalisé dans le futur point de composition, au moment où les dépendances seront réellement utilisées.
+- `server.ts` appelle toujours `buildApp()` sans `MessageApiServices` ; les routes métier ne sont donc pas activées au démarrage réel.
+- Le pool PostgreSQL est créé au démarrage, vérifié, puis détenu par `ApiRuntime`. Il n'est pas encore utilisé par les routes métier.
 - Le service applicatif complet n'implémente pas encore `MessageApiServices`.
 - Les protocoles de vérification, de révocation et de remise sécurisée du secret ne sont pas validés.
 - Redis, la politique de logs, la rétention, la purge, les limites d'essais et l'idempotence restent à spécifier.
@@ -88,14 +86,9 @@ Le code brut à quatre chiffres ne doit pas être transmis à l'API. La photo se
 
 ## 7. Prochaine action exacte
 
-**Prochain lot : préparer le point de composition du serveur et son arrêt propre**, sans activer les routes métier :
+**Lot terminé : composition du serveur et arrêt gracieux.** `apps/api/src/runtime.ts` possède l'application Fastify et le pool PostgreSQL ; `close()` ferme Fastify puis le pool, tente les deux opérations en cas d'erreur et partage une promesse unique. Les signaux `SIGINT` et `SIGTERM` déclenchent l'arrêt sans `process.exit()`. `server.ts` vérifie PostgreSQL avant d'écouter et ferme les ressources si le démarrage échoue. Tests dans `apps/api/test/runtime.test.ts`.
 
-1. définir le propriétaire unique du pool PostgreSQL dans le cycle de vie du serveur ;
-2. prévoir l'arrêt gracieux sur les signaux du processus, avec fermeture Fastify puis `pool.end()` ;
-3. tester l'arrêt idempotent, les erreurs de fermeture et l'absence de fuite de connexions ;
-4. garder `PostgresMessageRepository` hors des routes tant que les services `MessageApiServices` ne sont pas complets.
-
-Ne pas brancher le repository mémoire en production. Ne pas injecter de faux services. Ne pas ajouter de champs secrets ni reprendre le protocole cryptographique pendant cette étape.
+**Prochaine action : vérifier la CI de ce lot, puis préparer la définition des ports applicatifs qui permettront de construire `MessageApiServices` sans implémenter ni simuler les protocoles de sécurité encore en pause.** Le repository PostgreSQL reste hors des routes tant que ces services ne sont pas complets. Ne pas brancher le repository mémoire en production, ne pas ajouter de champs secrets et ne pas reprendre le protocole cryptographique.
 
 ## 8. Journal de suivi récent
 
@@ -107,5 +100,6 @@ Ne pas brancher le repository mémoire en production. Ne pas injecter de faux se
 | 2026-12-05 | Configuration du pool, runner de migrations versionnées, verrou consultatif, transactions et tests de configuration. | `2ec5d334`, `0b4259b5`, `939cfefb`, `b4609b85`, `236a6852` |
 | 2026-12-05 | CI : migrations appliquées deux fois, tests SQL/API/OpenAPI, build et TypeScript réussis. | `1de23f5`, CI `47520671556` |
 | 2026-12-05 | Documentation d'exploitation PostgreSQL ajoutée et indexée. | `c0212118`, `00918ec7`, `4a396efa`, `003f4ee5` |
+| 2026-12-05 | Runtime API, fermeture Fastify puis PostgreSQL, signaux d'arrêt, contrôle de disponibilité DB et tests d'idempotence/erreurs. | `a673cc6`, `3611ab0`, `2080df1` |
 
 À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
