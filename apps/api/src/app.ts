@@ -1,10 +1,11 @@
+import { randomUUID } from "node:crypto";
 import Fastify, { type FastifyInstance } from "fastify";
 
 export function buildApp(): FastifyInstance {
   const app = Fastify({
     // Logging stays disabled until the security logging policy is specified.
     logger: false,
-    genReqId: () => crypto.randomUUID(),
+    genReqId: randomUUID,
   });
 
   app.get("/health", async () => ({
