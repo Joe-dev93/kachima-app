@@ -2,8 +2,8 @@
 
 **Dernière vérification :** 5 décembre 2026  
 **Branche contrôlée :** `main`  
-**Dernier commit de suivi vérifié avant cette mise à jour :** `7ce6f9507a772b95f8715962fec4eb951a35c37f`  
-**Dernier commit de code :** `855cffa50b7ccdaed167fd6628270cb8a11d3928`
+**Dernier commit de suivi vérifié avant cette mise à jour :** `217040c0e5ef407b242ca85f0d3a8a1fc4c99b1f`  
+**Dernier commit de code :** `7ce6f9507a772b95f8715962fec4eb951a35c37f`
 
 Ce document est le point de reprise opérationnel du projet. Il doit être actualisé après chaque étape significative. Il ne remplace pas les spécifications détaillées : il indique leur statut et les preuves présentes dans le dépôt.
 
@@ -64,92 +64,18 @@ Ce document est le point de reprise opérationnel du projet. Il doit être actua
 - Tests d'intégration dédiés : création, unicité, dates, 16 autorisations simultanées, expiration, état consommé après expiration, révocations concurrentes et refus d'accès après révocation.
 - La connexion PostgreSQL n'est pas encore branchée dans `server.ts` ; le pool reste à créer au niveau de la composition applicative.
 
-**Preuves :** `apps/api/src/messages/message-repository.ts`, `apps/api/src/messages/in-memory-message-repository.ts`, `apps/api/src/messages/message-lifecycle-service.ts`, `apps/api/test/in-memory-message-repository.test.ts`, `apps/api/test/message-lifecycle-service.test.ts`.
+**Preuves :** `apps/api/src/messages/message-repository.ts`, `apps/api/src/messages/in-memory-message-repository.ts`, `apps/api/src/messages/postgres-message-repository.ts`, `apps/api/src/messages/message-repository-errors.ts`, `apps/api/src/messages/message-lifecycle-service.ts`, `apps/api/test/in-memory-message-repository.test.ts`, `apps/api/test/message-lifecycle-service.test.ts`, `apps/api/test/postgres-message-repository.test.ts`.
 
 ### CI
-La dernière exécution de la CI vérifiée pour le HEAD précédent à l'étude de sécurité est réussie :
-- Commit : `683e18cc4dbc2742a49430f6c2db958a4240e5d9`
-- Run : [47515854234](https://github.com/Joe-dev93/kachima-app/actions/runs/47515854234)
+- Commit vérifié : `7ce6f9507a772b95f8715962fec4eb951a35c37f`.
+- Exécution : [47518377150](https://github.com/Joe-dev93/kachima-app/actions/runs/47518377150).
 - Résultat : `completed / success`.
+- Étapes validées : migration SQL, tests d'intégrité PostgreSQL, tests métier, tests API, contrats OpenAPI, compilation et vérification TypeScript.
+- Le test d'intégration PostgreSQL de `PostgresMessageRepository` est inclus dans `npm run test:api` et s'exécute grâce au `DATABASE_URL` du service PostgreSQL CI.
 
-Les CI du schéma PostgreSQL seul ont été vertes sur le commit `58c199f` : [47517943563](https://github.com/Joe-dev93/kachima-app/actions/runs/47517943563). Deux exécutions ultérieures ont révélé un défaut de délimiteur dans le bloc `DO` du test SQL ; le délimiteur explicite `$kachima# État de référence du projet KACHIMA
+Les exécutions antérieures en échec provenaient du délimiteur du bloc SQL `DO`; le délimiteur explicite `$kachima$` a corrigé ce défaut. Elles ne constituent pas le résultat final. Les commits documentaires ultérieurs déclenchent leurs propres vérifications, mais le dernier commit de code complet contrôlé est vert.
 
-**Dernière vérification :** 5 décembre 2026  
-**Branche contrôlée :** `main`  
-**Dernier commit de suivi vérifié avant cette mise à jour :** `7ce6f9507a772b95f8715962fec4eb951a35c37f`  
-**Dernier commit de code :** `855cffa50b7ccdaed167fd6628270cb8a11d3928`
-
-Ce document est le point de reprise opérationnel du projet. Il doit être actualisé après chaque étape significative. Il ne remplace pas les spécifications détaillées : il indique leur statut et les preuves présentes dans le dépôt.
-
-## 1. Règles de suivi
-
-- Ne pas recommencer une tâche marquée **RÉALISÉE** ou **VALIDÉE** sans raison technique démontrée.
-- Avant toute modification, vérifier le dépôt, le dernier commit, les fichiers concernés et les tests existants.
-- Distinguer une décision validée, du code implémenté et du fonctionnement effectivement vérifié.
-- Une interface TypeScript ou une route HTTP ne prouve pas que le service métier complet est opérationnel.
-- Ne pas déclarer une fonctionnalité terminée si son implémentation réelle ou ses contrôles ne sont pas présents.
-- Les points de sécurité explicitement ouverts restent bloqués jusqu'à spécification et validation.
-- Après chaque intervention, actualiser ce document avec les fichiers modifiés, les tests exécutés, le résultat, le commit et la prochaine action exacte.
-
-## 2. VALIDÉ — décisions produit et architecture
-
-- KACHIMA n'est pas une messagerie. L'application prépare un message confidentiel et le partage au moyen des plateformes existantes.
-- La photo, le paquet secret embarqué et le message en clair ne doivent pas être transmis au serveur.
-- Le serveur minimal gère les métadonnées, les contrôles d'accès, le cycle de vie et les protections anti-abus.
-- Les échanges fonctionnels API V1 sont validés : création, autorisation de lecture et révocation.
-- Le cycle d'états comprend `draft`, `active`, `consumed`, `expired` et `revoked`. La première autorisation est enregistrée comme `consumed`, sans prétendre confirmer une lecture humaine.
-- Le socle technique validé dans ADR-002 est React Native/Expo/TypeScript, React/TypeScript pour le lecteur Web, Node.js/Fastify pour l'API, PostgreSQL, Redis et monorepo.
-- Le code à quatre chiffres n'est pas une clé cryptographique.
-
-**Références :** `docs/architecture-fonctionnelle-v1.md`, `docs/architecture-technique-v1.md`, `docs/decisions/ADR-001-service-securite-minimal.md`, `docs/decisions/ADR-002-socle-technique.md`, `docs/api-contrats-v1.md`, `docs/architecture-cycle-de-vie-v1.md`.
-
-## 3. RÉALISÉ — éléments présents dans le dépôt
-
-### Socle métier partagé
-- Package `@kachima/core`.
-- Vocabulaire et types de message, constantes produit.
-- Validation du texte (500 points de code Unicode) et validation du format du code à quatre chiffres.
-- Fonction `canTransitionMessageStatus` pour les transitions métier documentées.
-- Tests du package core.
-
-**Preuves :** `packages/core/src/message.ts`, `packages/core/src/message-lifecycle.ts`, `packages/core/test/`, `docs/implementation-001-noyau-metier.md`.
-
-### Contrats et routes API
-- DTO de création, autorisation et révocation.
-- Interface applicative `MessageApiServices`.
-- Trois routes Fastify : `POST /v1/messages`, `POST /v1/messages/:messageReference/authorize`, `POST /v1/messages/:messageReference/revoke`.
-- Validation des corps et paramètres, refus des propriétés inconnues.
-- Gestion générique des erreurs HTTP et route de santé.
-- Contrat OpenAPI et tests de contrat.
-
-**Preuves :** `apps/api/src/messages/contracts.ts`, `apps/api/src/messages/routes.ts`, `apps/api/src/messages/schemas.ts`, `apps/api/src/app.ts`, `docs/openapi-v1.yaml`, `apps/api/test/messages-routes.test.ts`, `apps/api/test/contracts/openapi.test.ts`.
-
-### Cycle de vie, repository mémoire et PostgreSQL
-
-- Interface `MessageRepository` limitée aux métadonnées non secrètes.
-- Adaptateur `InMemoryMessageRepository` : création, consultation, première autorisation, autorisations ultérieures, expiration et révocation.
-- Gestion de la concurrence dans un seul processus Node.js et tests associés.
-- `MessageLifecycleService` : délégation au repository avec horloge injectable, après vérification des preuves par une couche de sécurité externe.
-
-**Limite importante :** ce service est volontairement intermédiaire. Son commentaire et son implémentation précisent qu'il ne réalise pas la vérification des credentials, l'idempotence, la gestion des grants ni la livraison du secret. Il n'implémente pas `MessageApiServices`.
-
-- Pilote `pg` ajouté à `apps/api`.
-- `PostgresMessageRepository` implémente `MessageRepository` avec insert/read et transitions conditionnelles atomiques sur PostgreSQL.
-- Tests d'intégration dédiés : création, unicité, dates, 16 autorisations simultanées, expiration, état consommé après expiration, révocations concurrentes et refus d'accès après révocation.
-- La connexion PostgreSQL n'est pas encore branchée dans `server.ts` ; le pool reste à créer au niveau de la composition applicative.
-
-**Preuves :** `apps/api/src/messages/message-repository.ts`, `apps/api/src/messages/in-memory-message-repository.ts`, `apps/api/src/messages/message-lifecycle-service.ts`, `apps/api/test/in-memory-message-repository.test.ts`, `apps/api/test/message-lifecycle-service.test.ts`.
-
-### CI
-La dernière exécution de la CI vérifiée pour le HEAD précédent à l'étude de sécurité est réussie :
-- Commit : `683e18cc4dbc2742a49430f6c2db958a4240e5d9`
-- Run : [47515854234](https://github.com/Joe-dev93/kachima-app/actions/runs/47515854234)
-- Résultat : `completed / success`.
-
- a été corrigé dans `7ce6f95`. La CI de ce correctif et celle de l'adaptateur PostgreSQL doivent être contrôlées avant de déclarer l'ensemble vert.
-- Le workflow couvre les tests core, tests API, contrats OpenAPI, compilation API et vérification TypeScript.
-
-Cette réussite confirme les contrôles exécutés par la CI ; elle ne signifie pas que les fonctions de sécurité ou la persistance de production sont achevées.
+Cette réussite confirme les contrôles exécutés par la CI ; elle ne signifie pas que les fonctions de sécurité, le démarrage de production ou la persistance complète sont achevés.
 
 ## 4. EN COURS — état réel de l'API
 
@@ -204,9 +130,9 @@ La conception de l'orchestration est consignée dans `docs/architecture-orchestr
 
 **Dernière progression API indépendante de ce protocole :** `MessageLifecycleService.createActiveMessageMetadata` produit désormais `createdAt` avec l'horloge serveur injectée. L'appelant ne peut plus fournir cette date. Un test vérifie l'horodatage et le refus d'une expiration égale à l'instant de création. Fichiers : `apps/api/src/messages/message-lifecycle-service.ts` et `apps/api/test/message-lifecycle-service.test.ts`. Commits : `ae957432ba90546fc536717ed8a963ffcefead5c`, `ed95f495a8d603503ac1a848527e97514a021cb7`.
 
-**Persistance PostgreSQL — code réalisé, validation en cours :** migration SQL `apps/api/migrations/0001_create_messages.sql`, tests d'intégrité `apps/api/migrations/tests/0001_create_messages.test.sql`, pilote `pg` et adaptateur `apps/api/src/messages/postgres-message-repository.ts`. Les transitions de cycle de vie utilisent des `UPDATE` conditionnels atomiques ; les tests d'intégration couvrent les appels concurrents. Aucun secret ni contenu de message n'est stocké. L'adaptateur n'est pas encore branché au démarrage de l'API.
+**Persistance PostgreSQL — implémentée et vérifiée :** migration SQL `apps/api/migrations/0001_create_messages.sql`, tests d'intégrité `apps/api/migrations/tests/0001_create_messages.test.sql`, pilote `pg` et adaptateur `apps/api/src/messages/postgres-message-repository.ts`. Les transitions de cycle de vie utilisent des `UPDATE` conditionnels atomiques ; les tests d'intégration couvrent notamment 16 autorisations simultanées et deux révocations concurrentes. CI verte sur le commit `7ce6f95` (run `47518377150`). Aucun secret ni contenu de message n'est stocké. L'adaptateur n'est pas encore branché au démarrage de l'API.
 
-**Prochaine action exacte :** obtenir une CI verte sur le test SQL corrigé et sur les tests d'intégration PostgreSQL, corriger tout échec, puis définir le runner de migrations et le cycle de vie du pool. Ne pas brancher encore les routes au démarrage et ne pas ajouter de colonnes de vérification, OPAQUE, matériel de déverrouillage, grants, preuves de révocation ou données anti-abus. Le protocole d'accès/déverrouillage reste mis en pause.
+**Prochaine action exacte :** préparer la configuration de connexion PostgreSQL et le cycle de vie du pool, puis un runner de migrations versionné et vérifiable. Ne pas encore injecter le repository dans les routes ou démarrer l'API avec des services incomplets. Ne pas ajouter de colonnes de vérification, OPAQUE, matériel de déverrouillage, grants, preuves de révocation ou données anti-abus. Le protocole d'accès/déverrouillage reste mis en pause.
 
 Ne pas brancher le serveur sur le repository mémoire en production.
 
@@ -457,6 +383,6 @@ Ne pas brancher le serveur sur le repository mémoire en production.
 | 2026-12-05 | Migration PostgreSQL initiale ajoutée pour les seules métadonnées non secrètes, avec contraintes d'intégrité et tests SQL sur PostgreSQL en CI. | `efafc701e7c03ec394f63c9b94cf3531d04b175f`, `12ac42f9fcdf8635da5e1e17f2c606b1a8d52ab4`, `640da377a1414f8187203e7464b60ffe4070daa4`, `58c199fd91818dfc551f15f6be457da4c9ce3386` |
 | 2026-12-05 | Modèle de persistance et orchestration actualisés ; migration initiale déclarée réalisée et prochaine étape définie : adaptateur PostgreSQL durable avec tests d'atomicité. | `612d138641c0acd61bcbb1a74dea58cd210895fc`, `102b4fd1fa1441c7d8c022df64bfe8c4dca68c55` |
 . | `7ce6f9507a772b95f8715962fec4eb951a35c37f` |
-| 2026-12-05 | Pilote `pg`, adaptateur PostgreSQL atomique et tests d'intégration de concurrence ajoutés ; validation CI en cours. | `27a13e21227081c7c8548cc8d8e64b99fa448f92`, `301676613f134b9e0dafcd50e7cbb0753f8f528a`, `6b759ebabc2227f3ea32d13758e07b7b74f62895`, `9e75ed01bf55c6d7382a1bcd485e7ad707157a61`, `855cffa50b7ccdaed167fd6628270cb8a11d3928` |
+| 2026-12-05 | Pilote `pg`, adaptateur PostgreSQL atomique et tests d'intégration de concurrence ajoutés ; CI verte sur migration, tests SQL, API, intégration PostgreSQL et TypeScript. | `27a13e21227081c7c8548cc8d8e64b99fa448f92`, `301676613f134b9e0dafcd50e7cbb0753f8f528a`, `6b759ebabc2227f3ea32d13758e07b7b74f62895`, `9e75ed01bf55c6d7382a1bcd485e7ad707157a61`, `855cffa50b7ccdaed167fd6628270cb8a11d3928`, `7ce6f9507a772b95f8715962fec4eb951a35c37f` |
 
 À chaque mise à jour, ajouter une ligne indiquant le commit et le résultat des vérifications.
