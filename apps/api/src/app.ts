@@ -2,6 +2,7 @@ import type { Server } from "node:http";
 import { randomUUID } from "node:crypto";
 import { registerMessageRoutes } from "./messages/routes.js";
 import type { MessageApiServices } from "./messages/contracts.js";
+import { MessageApplicationError } from "./messages/application-errors.js";
 import Fastify, {
   type FastifyError,
   type FastifyInstance,
@@ -35,6 +36,34 @@ export function buildApp(messageServices?: MessageApiServices): FastifyInstance<
   });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
+    if (error instanceof MessageApplicationError) {
+      const responseByCode = {
+        ACCESS_DENIED: {
+          statusCode: 401,
+          code: "GENERIC_ACCESS_DENIED",
+          message: "Accès impossible.",
+        },
+        CONFLICT: {
+          statusCode: 409,
+          code: "CONFLICT",
+          message: "La demande ne peut pas être traitée.",
+        },
+        RATE_LIMITED: {
+          statusCode: 429,
+          code: "RATE_LIMITED",
+          message: "Trop de demandes. Réessayez plus tard.",
+        },
+      } as const;
+      const response = responseByCode[error.code];
+      return reply.code(response.statusCode).send({
+        error: {
+          code: response.code,
+          message: response.message,
+          requestId: request.id,
+        },
+      });
+    }
+
     const statusCode =
       error.validation !== undefined
         ? 400
