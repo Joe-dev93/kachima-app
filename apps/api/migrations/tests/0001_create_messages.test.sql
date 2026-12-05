@@ -1,7 +1,7 @@
 -- Integration checks for migration 0001. Run after applying the migration.
 BEGIN;
 
-DO $$
+DO $kachima$
 DECLARE
   created timestamptz := TIMESTAMPTZ '2026-12-05 10:00:00+00';
 BEGIN
@@ -187,6 +187,6 @@ BEGIN
     RAISE EXCEPTION 'sensitive or content column found in messages';
   END IF;
 END;
-$;
+$kachima$;
 
 ROLLBACK;
