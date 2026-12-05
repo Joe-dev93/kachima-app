@@ -12,6 +12,22 @@ jobs:
   verify:
     name: Tests et vérifications TypeScript
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: kachima
+          POSTGRES_PASSWORD: kachima_ci_password
+          POSTGRES_DB: kachima_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kachima -d kachima_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://kachima:kachima_ci_password@localhost:5432/kachima_test
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
@@ -23,6 +39,17 @@ jobs:
 
       - name: Installer les dépendances
         run: npm install --no-audit --no-fund
+
+      - name: Installer le client PostgreSQL
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Appliquer la migration PostgreSQL des métadonnées
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/migrations/0001_create_messages.sql
+
+      - name: Vérifier les contraintes PostgreSQL et l'absence de données sensibles
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/migrations/tests/0001_create_messages.test.sql
 
       - name: Tester les règles métier partagées
         run: npm run test --workspace=@kachima/core
