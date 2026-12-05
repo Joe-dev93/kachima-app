@@ -3,7 +3,7 @@
 **Dernière vérification :** 5 décembre 2026  
 **Branche :** `main`  
 **Dernier commit de code :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
-**CI :** une incompatibilité de type détectée à la première compilation a été corrigée (`cf7f85f`, `d212473`) ; la CI du dernier commit doit confirmer l'ensemble du lot.
+**CI du commit de code :** [47521782818](https://github.com/Joe-dev93/kachima-app/actions/runs/47521782818) — réussite complète : tests métier, PostgreSQL, API, OpenAPI, build et TypeScript. La première compilation avait détecté une incompatibilité de type sur `process.exitCode`, corrigée avant cette exécution verte (`cf7f85f`, `d212473`).
 
 Ce document est le point de reprise opérationnel. Il prévaut sur les anciens résumés de progression lorsque ceux-ci contredisent l'état vérifié du dépôt.
 
