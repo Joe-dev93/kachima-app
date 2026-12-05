@@ -2,7 +2,7 @@
 
 **Dernière vérification :** 5 décembre 2026  
 **Branche contrôlée :** `main`  
-**Dernier commit de suivi :** `bef6ad1d81f8b2a975b7320307c416918e0fba26`  
+**Dernier commit de suivi vérifié avant cette mise à jour :** `8856cdcaf2774d6c45d1c57996b3804a077372b7`  
 **Dernier commit de code :** `0c5a639a6f1840d4e36023a1ce3ee78135f23866`
 
 Ce document est le point de reprise opérationnel du projet. Il doit être actualisé après chaque étape significative. Il ne remplace pas les spécifications détaillées : il indique leur statut et les preuves présentes dans le dépôt.
@@ -61,9 +61,12 @@ Ce document est le point de reprise opérationnel du projet. Il doit être actua
 **Preuves :** `apps/api/src/messages/message-repository.ts`, `apps/api/src/messages/in-memory-message-repository.ts`, `apps/api/src/messages/message-lifecycle-service.ts`, `apps/api/test/in-memory-message-repository.test.ts`, `apps/api/test/message-lifecycle-service.test.ts`.
 
 ### CI
-La dernière exécution de la CI observée pour le commit de référence est réussie :
-- Run : [47508289592](https://github.com/Joe-dev93/kachima-app/actions/runs/47508289592)
+La dernière exécution de la CI vérifiée pour le HEAD précédent à l'étude de sécurité est réussie :
+- Commit : `683e18cc4dbc2742a49430f6c2db958a4240e5d9`
+- Run : [47515854234](https://github.com/Joe-dev93/kachima-app/actions/runs/47515854234)
 - Résultat : `completed / success`.
+
+Les mises à jour documentaires de l'étude OPAQUE ont ensuite été commitées ; leur CI doit être contrôlée séparément avant de déclarer le suivi documentaire terminé.
 - Le workflow couvre les tests core, tests API, contrats OpenAPI, compilation API et vérification TypeScript.
 
 Cette réussite confirme les contrôles exécutés par la CI ; elle ne signifie pas que les fonctions de sécurité ou la persistance de production sont achevées.
@@ -114,7 +117,9 @@ La conception de l'orchestration est consignée dans `docs/architecture-orchestr
 
 **Décision de sécurité issue de la reprise :** le code brut à quatre chiffres ne doit être transmis ni à la création ni à l'autorisation. La photo seule ne doit pas permettre de tester les 10 000 codes hors ligne. Cette règle est proposée dans `docs/protocole-acces-deverrouillage-v1.md` ; elle n'est pas encore implémentée.
 
-**Prochaine action exacte :** concevoir et comparer des protocoles cryptographiques capables de respecter le parcours utilisateur déjà convenu : code court transmis séparément, sans transmission du code brut à l'API et sans essais hors ligne à partir de la photo seule. Présenter une recommandation argumentée avant toute modification des DTO, schémas, OpenAPI ou tests. Ne pas coder l'orchestrateur complet ni PostgreSQL avant validation du protocole. Les protocoles cryptographiques, grants, idempotence et anti-abus restent bloqués tant qu'ils ne sont pas spécifiés.
+**Résultat de l'étude comparative — 5 décembre 2026 :** OPAQUE (RFC 9807) est identifiée comme candidate prioritaire. Le code à quatre chiffres peut être le mot de passe PAKE sans être transmis en clair ; l'expéditeur et le lecteur peuvent obtenir la même export_key côté client, qui enveloppe une clé de contenu aléatoire. La photo seule ne permet alors pas de vérifier les codes hors ligne. Limite majeure documentée : un serveur OPAQUE unique entièrement compromis avec son secret OPRF permet une recherche exhaustive ; une OPRF à seuil multi-serveurs est une piste de recherche, non une intégration prête à coder. L'inscription et la lecture nécessitent une connexion en ligne. Détails et séquence : `docs/protocole-acces-deverrouillage-v1.md`, sections 4 et 5.
+
+**Prochaine action exacte :** terminer l'arbitrage du modèle de menace avant tout code : confirmer si KACHIMA accepte le risque résiduel d'une compromission complète d'un serveur OPAQUE unique, ou si la protection contre ce scénario impose d'étudier une OPRF à seuil multi-serveurs. Vérifier également l'acceptabilité de la connexion obligatoire à la création et à la lecture. Ne pas modifier les DTO, schémas, OpenAPI, tests ni le code cryptographique avant cet arbitrage. PostgreSQL de production et orchestrateur complet restent bloqués.
 
 Ne pas brancher le serveur sur le repository mémoire en production.
 
@@ -128,5 +133,7 @@ Ne pas brancher le serveur sur le repository mémoire en production.
 | 2026-12-05 | Audit de continuité : injection HTTP et tests des trois routes confirmés comme déjà réalisés ; prochaine étape corrigée pour traiter la contradiction `accessCode` entre DTO/schéma et contrat API. | `0b6aab13497336cdb21ddf8a70b01d51a775e994` |
 | 2026-12-05 | Proposition de spécification sécurité accès/déverrouillage ajoutée ; règles de non-transmission du PIN brut, menace hors ligne, options et décisions produit documentées. Aucune modification du code API ni des contrats effectuée. | `71464c169fc48d62756fd06daf2a7a211270c373` |
 | 2026-12-05 | Correction de la spécification pour préserver le parcours déjà validé : code 4 chiffres transmis d'abord via une plateforme existante, puis photo + lien, lecteur sans installation, affichage 15 secondes ; aucun secret long supplémentaire imposé. | `bef6ad1d81f8b2a975b7320307c416918e0fba26` |
+| 2026-12-05 | Étude comparative de sécurité : ajout d'une séquence candidate OPAQUE avec export_key côté client, séparation des clés, analyse des scénarios de compromission, tentatives en ligne et piste OPRF à seuil. Aucun code applicatif, DTO ou contrat API modifié. | `88de73ff9479fb099f6ca9d9c2bdf836c6de14d2` |
+| 2026-12-05 | Index documentaire actualisé pour refléter la candidate OPAQUE et ses limites. | `8856cdcaf2774d6c45d1c57996b3804a077372b7` |
 
 À chaque mise à jour, ajouter une ligne indiquant le commit et le résultat des vérifications.
