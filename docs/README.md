@@ -8,6 +8,6 @@ Ce dossier regroupe les spécifications fonctionnelles, l'architecture, les déc
 - [Architecture technique V1](architecture-technique-v1.md) — applications, stockage, bibliothèques partagées et ordre de réalisation.
 - [ADR-001 — Service minimal de sécurité](decisions/ADR-001-service-securite-minimal.md) — contrôle des tentatives et autorisation d'accès, sans stockage des photos ni des messages.
 - [ADR-002 — Socle technique](decisions/ADR-002-socle-technique.md) — orientation validée : React Native/Expo, React, Node.js/Fastify, PostgreSQL, Redis et TypeScript.
-- [Étape 001 — Premier noyau métier](implementation-001-noyau-metier.md) — premiers contrats TypeScript et validations partagées.\n- [Cycle de vie des messages V1](architecture-cycle-de-vie-v1.md) — états du message, première autorisation, sessions d'accès et points restant à spécifier.
+- [Étape 001 — Premier noyau métier](implementation-001-noyau-metier.md) — premiers contrats TypeScript et validations partagées.\n- [Cycle de vie des messages V1](architecture-cycle-de-vie-v1.md) — états du message, première autorisation, sessions d'accès et points restant à spécifier.\n- [Contrats de données du service de sécurité V1](contrats-donnees-service-securite-v1.md) — données reçues, conservées, vérifiées et retournées par le service minimal.
 
 Les documents de spécification distinguent les décisions retenues des hypothèses et des sujets qui nécessitent encore validation. Aucune garantie de sécurité ou de compatibilité avec les plateformes tierces ne doit être annoncée avant les tests correspondants.
