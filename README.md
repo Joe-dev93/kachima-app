@@ -1,11 +1,20 @@
 # KACHIMA
 
-KACHIMA est une application en développement, conçue pour permettre l'échange de messages privés chiffrés, dans un environnement simple, intuitif et respectueux de la confidentialité des utilisateurs.
+KACHIMA est un projet d'application mobile qui permet de chiffrer un message privé, de le dissimuler dans une image et de partager cette image via les plateformes existantes (WhatsApp, Telegram, X, TikTok, etc.).
 
-## Objectif
+KACHIMA **n'est pas une messagerie** : elle ne gère ni conversations, ni contacts, ni fil de discussion. Le destinataire lit le message dans un lecteur Web, sans installer l'application et sans créer de compte.
 
-Protéger la confidentialité des conversations et offrir une expérience de communication simple et accessible.
+## Parcours
 
-## Statut du projet
+- **Expéditeur :** prépare une photo, rédige un message (500 caractères maximum), le chiffre et le dissimule dans l'image, puis partage la photo et le lien du lecteur. Le code à quatre chiffres est communiqué séparément.
+- **Destinataire :** ouvre le lecteur Web, importe la photo, saisit le code et consulte le message pendant 15 secondes après déchiffrement réussi.
 
-Projet en cours de développement.
+## Documentation
+
+- [Architecture fonctionnelle V1](docs/architecture-fonctionnelle-v1.md)
+- [Documentation générale](docs/README.md)
+- [Identité visuelle et maquettes](design/README.md)
+
+## Statut
+
+Projet en phase de spécification et de prototypage. Les choix cryptographiques, la stratégie de stéganographie et la compatibilité avec les plateformes de partage doivent être validés par des tests avant toute affirmation de sécurité ou de compatibilité.
