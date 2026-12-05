@@ -63,7 +63,7 @@ export type ShutdownSignal = "SIGINT" | "SIGTERM";
 export interface ShutdownSignalSource {
   on(signal: ShutdownSignal, listener: () => void): unknown;
   off(signal: ShutdownSignal, listener: () => void): unknown;
-  exitCode?: number;
+  exitCode?: string | number | null;
 }
 
 /**
