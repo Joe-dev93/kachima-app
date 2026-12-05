@@ -38,7 +38,7 @@ La classe `MessageLifecycleService` n'implémente pas `MessageApiServices` et le
 | Orchestrateur applicatif | Coordonne les opérations, dépendances et résultats | À implémenter après définition des ports |
 | `MessageLifecycleService` | Applique les transitions via le repository après preuve vérifiée | Réalisé comme composant intermédiaire |
 | `MessageRepository` | Persistance et transitions atomiques des métadonnées | Interface réalisée |
-| Adaptateur PostgreSQL | Persistance durable, contraintes et atomicité inter-processus | Absent |
+| Adaptateur PostgreSQL | Persistance durable, contraintes et atomicité inter-processus | Réalisé et testé sur PostgreSQL réel |
 | Vérification des preuves | Vérification du code et de la preuve de révocation | Bloquée par spécification sécurité |
 | Gestion des grants | Création, durée, usage et invalidation des autorisations | Bloquée par protocole |
 | Idempotence | Répétition sûre des demandes de création et d'autorisation | À spécifier ; ne pas coder par comparaison naïve |
@@ -150,7 +150,7 @@ Bloqué avant implémentation complète :
 ### Lot C — Persistance durable
 - **Réalisé en code :** `PostgresMessageRepository` implémente `MessageRepository` sur le pilote `pg`. Les transitions active→consumed, active→expired et active→revoked utilisent des `UPDATE` conditionnels atomiques, sans vérificateur ni secret.
 - Migration PostgreSQL `apps/api/migrations/0001_create_messages.sql` et tests d'intégrité exécutés en CI sur PostgreSQL réel.
-- Tests d'intégration de l'adaptateur dans `apps/api/test/postgres-message-repository.test.ts`, dont 16 autorisations concurrentes et deux révocations concurrentes ; résultat CI à confirmer.
+- Tests d'intégration de l'adaptateur dans `apps/api/test/postgres-message-repository.test.ts`, dont 16 autorisations concurrentes et deux révocations concurrentes ; CI `47518377150` réussie.
 - Ajouter Redis pour les données temporaires dont les TTL et sémantiques ont été décidés.
 - Brancher les services réels au démarrage seulement lorsque leurs dépendances obligatoires sont disponibles.
 
@@ -177,6 +177,13 @@ L'injection HTTP et les tests route → service existent déjà ; ils sont consi
 
 **Configuration PostgreSQL et runner de migrations réalisés :** `apps/api/src/db/database.ts` valide `DATABASE_URL`, bornes du pool et TLS (certificat vérifié en production), et impose un callback de gestion des erreurs des clients inactifs. `apps/api/src/db/migrate.ts` sérialise les migrations avec un verrou consultatif, applique chaque fichier dans une transaction et vérifie l'empreinte SHA-256 des migrations déjà appliquées. La CI exécute le runner deux fois pour vérifier son idempotence. Guide : `docs/exploitation-postgresql-v1.md`.
 
-**Prochaine action hors protocole sensible :** préparer la composition du serveur pour créer le pool une seule fois, le partager avec les composants qui en auront besoin et le fermer proprement à l'arrêt. Cette intégration reste séparée du branchement des routes : ne pas injecter `PostgresMessageRepository` tant que les services `MessageApiServices` complets ne sont pas définis. Aucun champ secret ne doit être ajouté. Le repository mémoire reste réservé aux tests et au développement local.
+**Composition du serveur et arrêt gracieux — réalisés :**
+- `apps/api/src/runtime.ts` définit un propriétaire unique des ressources HTTP et PostgreSQL.
+- `ApiRuntime.close()` ferme Fastify avant le pool, tente les deux fermetures même si la première échoue et partage la même promesse pour les appels concurrents ou répétés.
+- Les handlers `SIGINT` et `SIGTERM` déclenchent cet arrêt sans appeler directement `process.exit()`. Une erreur de fermeture positionne `process.exitCode = 1`.
+- `server.ts` crée un seul pool, vérifie la disponibilité PostgreSQL avant d'ouvrir le port et ferme les ressources si le démarrage échoue. Les migrations restent explicites et ne sont pas lancées par le serveur.
+- Les tests `apps/api/test/runtime.test.ts` couvrent l'ordre de fermeture, l'idempotence, les échecs simples et doubles, les signaux et le retrait des handlers.
 
-Le désaccord documentaire sur la présence de `accessCode` dans la création reste noté et reporté avec le chantier sécurité ; ne pas corriger unilatéralement les DTO, schémas ou contrats API. Ne pas brancher le serveur sur un faux service ni sur le repository mémoire en production.
+Cette composition ne branche toujours pas `PostgresMessageRepository` aux routes. `buildApp()` reste sans faux `MessageApiServices`; aucune route métier n'est activée par ce lot. Le repository mémoire reste réservé aux tests et au développement local.
+
+Le désaccord documentaire sur la présence de `accessCode` dans la création reste noté et reporté avec le chantier sécurité ; ne pas corriger unilatéralement les DTO, schémas ou contrats API.
