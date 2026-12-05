@@ -92,3 +92,15 @@ test("database pool registers the caller-owned idle-client error handler", async
   assert.equal(handled, true);
   await pool.end();
 });
+
+test("connection URL cannot override the explicit TLS policy", () => {
+  assert.throws(
+    () =>
+      loadDatabaseConfig({
+        DATABASE_URL:
+          "postgresql://kachima:secret@localhost:5432/kachima_test?sslmode=no-verify",
+        PG_SSL: "require",
+      }),
+    /Configure PostgreSQL TLS with PG_SSL/,
+  );
+});
