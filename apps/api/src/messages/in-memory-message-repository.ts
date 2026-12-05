@@ -5,7 +5,6 @@ import type {
   MessageRepository,
   NewMessageRecord,
   PersistedMessage,
-  PersistedMessageStatus,
   RevocationResult,
 } from "./message-repository.js";
 
