@@ -36,3 +36,11 @@ Les fichiers SVG sont des premières interprétations vectorielles et modifiable
 ## Règle de conception
 
 Conserver le même langage visuel sur les futurs écrans : fond sombre, cyan et or en accents, emblème œil-cadenas et contrastes assurant une bonne lisibilité.
+
+
+### Message secret prêt / partage
+- [Prototype vectoriel de l'écran « Message secret prêt » — V1](prototypes/message-secret-pret-kachima-v1.svg)
+- Confirmation visuelle que la photo est préparée avec un message chiffré et dissimulé.
+- Code masqué dans la maquette : le code réel est généré dynamiquement et communiqué séparément.
+- Partage prévu via le mécanisme de partage du système, avec la photo et le lien du lecteur Web KACHIMA.
+- Les logos et destinations de plateformes illustrent les options possibles ; leur disponibilité dépend du téléphone et des applications installées.
