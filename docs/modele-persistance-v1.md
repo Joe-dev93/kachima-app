@@ -1,6 +1,6 @@
 # Modèle de persistance KACHIMA — V1
 
-**Statut :** proposition d'architecture de persistance ; aucune migration SQL de production n'est encore autorisée.
+**Statut :** modèle logique validé pour le périmètre non secret ; première migration SQL versionnée créée et vérifiée en CI sur PostgreSQL. Aucun repository PostgreSQL n'est encore branché à l'application.
 **Périmètre :** séparation PostgreSQL / Redis, données durables, données temporaires et prérequis de sécurité.
 
 ## 1. Objectif
@@ -110,9 +110,11 @@ Le mécanisme exact dépendra du protocole de grant. Il ne faut pas supposer qu'
 
 ## 7. Périmètre de la première migration autorisable
 
-Une première migration peut être limitée à la table `messages` et aux seules métadonnées non secrètes décrites ci-dessus.
+**Migration créée :** `apps/api/migrations/0001_create_messages.sql`.
 
-Elle ne rendra pas encore les opérations d'enregistrement, d'autorisation et de révocation pleinement fonctionnelles : les vérificateurs, le matériel protégé, l'idempotence et les grants ne seront pas implémentés tant que leurs contrats de sécurité ne seront pas définis.
+Elle est limitée à la table `messages` et aux seules métadonnées non secrètes : identifiant UUID interne, référence opaque, état, dates de création/expiration/première autorisation/révocation. Les contraintes SQL couvrent l'unicité et la non-vacuité de la référence, les états autorisés, la cohérence des dates et la cohérence entre état et horodatages. Les tests d'intégrité sont dans `apps/api/migrations/tests/0001_create_messages.test.sql` et sont exécutés sur un vrai service PostgreSQL dans la CI.
+
+Cette migration ne rend pas encore les opérations d'enregistrement, d'autorisation et de révocation pleinement fonctionnelles : les vérificateurs, le matériel protégé, l'idempotence et les grants ne sont pas inclus. Aucun pilote PostgreSQL ni repository durable n'est encore ajouté à l'application.
 
 Il est préférable d'assumer explicitement cette limite plutôt que de stocker prématurément des secrets avec une protection improvisée.
 
@@ -132,8 +134,8 @@ Il est préférable d'assumer explicitement cette limite plutôt que de stocker 
 
 1. Valider ce modèle logique et sa séparation des responsabilités.
 2. Définir les contrats de repository de l'API, sans y faire transiter de secrets non spécifiés.
-3. Définir les migrations SQL et les tests d'intégrité pour les métadonnées.
-4. Ajouter PostgreSQL et son pilote/mécanisme de migration.
+3. **Réalisé :** migration SQL versionnée et tests d'intégrité des métadonnées ; exécution PostgreSQL dans la CI.
+4. Ajouter PostgreSQL et son pilote, puis définir le mécanisme d'application des migrations en environnement applicatif.
 5. Définir séparément les protocoles de vérification, de révocation et de grant avant d'ajouter leurs données.
 6. Ajouter Redis et ses TTL lorsque les règles anti-abus et d'autorisation seront arrêtées.
 
