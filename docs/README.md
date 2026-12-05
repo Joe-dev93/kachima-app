@@ -17,6 +17,7 @@ Ce dossier regroupe les spécifications fonctionnelles, l'architecture, les déc
 - [Contrats de données du service de sécurité V1](contrats-donnees-service-securite-v1.md) — données reçues, conservées, vérifiées et retournées par le service minimal.
 - [Contrats API V1](api-contrats-v1.md) — opérations d'enregistrement, d'autorisation de lecture et de révocation ; V1 validée fonctionnellement.
 - [Modèle de persistance V1](modele-persistance-v1.md) — séparation PostgreSQL/Redis, données durables et temporaires, et prérequis avant stockage des données sensibles.
+- [Exploitation PostgreSQL V1](exploitation-postgresql-v1.md) — variables d'environnement, TLS, pool de connexions et runner de migrations versionnées.
 - [Schémas OpenAPI V1](openapi-v1.yaml) — formalisation des requêtes et réponses JSON, en maintenant opaques les champs cryptographiques non spécifiés.
 - [Tests de contrats API V1](tests-contrats-api-v1.md) — périmètre des tests automatisés, commande d'exécution et limites de couverture.
 
