@@ -35,15 +35,37 @@ export function buildApp(messageServices?: MessageApiServices): FastifyInstance<
   });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
-    const statusCode = error.validation !== undefined ? 400 : 500;
+    const statusCode =
+      error.validation !== undefined
+        ? 400
+        : error.code === "FST_ERR_CTP_BODY_TOO_LARGE"
+          ? 413
+          : error.code === "FST_ERR_CTP_INVALID_MEDIA_TYPE"
+            ? 415
+            : 500;
+
+    const code =
+      statusCode === 400
+        ? "INVALID_REQUEST"
+        : statusCode === 413
+          ? "PAYLOAD_TOO_LARGE"
+          : statusCode === 415
+            ? "UNSUPPORTED_MEDIA_TYPE"
+            : "INTERNAL_ERROR";
+
+    const message =
+      statusCode === 400
+        ? "Requête invalide."
+        : statusCode === 413
+          ? "Corps de requête trop volumineux."
+          : statusCode === 415
+            ? "Type de contenu non pris en charge."
+            : "Une erreur interne est survenue.";
 
     return reply.code(statusCode).send({
       error: {
-        code: statusCode === 400 ? "INVALID_REQUEST" : "INTERNAL_ERROR",
-        message:
-          statusCode === 400
-            ? "Requête invalide."
-            : "Une erreur interne est survenue.",
+        code,
+        message,
         requestId: request.id,
       },
     });
