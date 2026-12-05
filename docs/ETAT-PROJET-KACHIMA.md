@@ -2,8 +2,8 @@
 
 **Dernière vérification :** 5 décembre 2026  
 **Branche :** `main`  
-**Dernier commit de code :** `6078c23744b9b5a580753473cc6ae9f6cdc4a96a` — composition du serveur et libération des handlers de signaux après fermeture.  
-**CI :** la première compilation a détecté une incompatibilité de type sur `process.exitCode`, corrigée dans les commits `cf7f85f` / `d212473` ; vérification du dernier commit en attente.
+**Dernier commit de code :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
+**CI :** une incompatibilité de type détectée à la première compilation a été corrigée (`cf7f85f`, `d212473`) ; la CI du dernier commit doit confirmer l'ensemble du lot.
 
 Ce document est le point de reprise opérationnel. Il prévaut sur les anciens résumés de progression lorsque ceux-ci contredisent l'état vérifié du dépôt.
 
@@ -86,7 +86,7 @@ Le code brut à quatre chiffres ne doit pas être transmis à l'API. La photo se
 
 ## 7. Prochaine action exacte
 
-**Lot terminé : composition du serveur et arrêt gracieux.** `apps/api/src/runtime.ts` possède l'application Fastify et le pool PostgreSQL ; `close()` ferme Fastify puis le pool, tente les deux opérations en cas d'erreur et partage une promesse unique. Les signaux `SIGINT` et `SIGTERM` déclenchent l'arrêt sans `process.exit()` ; les handlers sont retirés après fermeture complète. `server.ts` vérifie PostgreSQL avant d'écouter et ferme les ressources si le démarrage échoue. Tests dans `apps/api/test/runtime.test.ts`.
+**Lot terminé : composition du serveur et arrêt gracieux.** `apps/api/src/runtime.ts` possède l'application Fastify et le pool PostgreSQL ; `close()` ferme Fastify puis le pool, tente les deux opérations en cas d'erreur et partage une promesse unique. Les signaux `SIGINT` et `SIGTERM` déclenchent l'arrêt sans `process.exit()` ; les handlers sont retirés après fermeture complète. Un signal reçu pendant la vérification initiale de PostgreSQL n'est pas compté à tort comme un échec de démarrage. `server.ts` vérifie PostgreSQL avant d'écouter et ferme les ressources si le démarrage échoue. Tests dans `apps/api/test/runtime.test.ts`.
 
 **Prochaine action : vérifier la CI de ce lot, puis préparer la définition des ports applicatifs qui permettront de construire `MessageApiServices` sans implémenter ni simuler les protocoles de sécurité encore en pause.** Le repository PostgreSQL reste hors des routes tant que ces services ne sont pas complets. Ne pas brancher le repository mémoire en production, ne pas ajouter de champs secrets et ne pas reprendre le protocole cryptographique.
 
@@ -100,6 +100,6 @@ Le code brut à quatre chiffres ne doit pas être transmis à l'API. La photo se
 | 2026-12-05 | Configuration du pool, runner de migrations versionnées, verrou consultatif, transactions et tests de configuration. | `2ec5d334`, `0b4259b5`, `939cfefb`, `b4609b85`, `236a6852` |
 | 2026-12-05 | CI : migrations appliquées deux fois, tests SQL/API/OpenAPI, build et TypeScript réussis. | `1de23f5`, CI `47520671556` |
 | 2026-12-05 | Documentation d'exploitation PostgreSQL ajoutée et indexée. | `c0212118`, `00918ec7`, `4a396efa`, `003f4ee5` |
-| 2026-12-05 | Runtime API, fermeture Fastify puis PostgreSQL, signaux d'arrêt, contrôle de disponibilité DB et tests d'idempotence/erreurs. | `a673cc6`, `3611ab0`, `2080df1`, `cf7f85f`, `d212473`, `6078c23` |
+| 2026-12-05 | Runtime API, fermeture Fastify puis PostgreSQL, signaux d'arrêt, contrôle de disponibilité DB et tests d'idempotence/erreurs. | `a673cc6`, `3611ab0`, `2080df1`, `cf7f85f`, `d212473`, `6078c23`, `96d1921` |
 
 À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
