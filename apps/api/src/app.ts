@@ -1,11 +1,15 @@
+import type { Server } from "node:http";
 import { randomUUID } from "node:crypto";
-import Fastify, { type FastifyInstance } from "fastify";
+import Fastify, {
+  type FastifyError,
+  type FastifyInstance,
+} from "fastify";
 
-export function buildApp(): FastifyInstance {
-  const app = Fastify({
+export function buildApp(): FastifyInstance<Server> {
+  const app = Fastify<Server>({
     // Logging stays disabled until the security logging policy is specified.
     logger: false,
-    genReqId: randomUUID,
+    genReqId: () => randomUUID(),
   });
 
   app.get("/health", async () => ({
@@ -23,9 +27,8 @@ export function buildApp(): FastifyInstance {
     });
   });
 
-  app.setErrorHandler((error, request, reply) => {
-    const statusCode =
-      error.validation !== undefined ? 400 : 500;
+  app.setErrorHandler((error: FastifyError, request, reply) => {
+    const statusCode = error.validation !== undefined ? 400 : 500;
 
     return reply.code(statusCode).send({
       error: {
