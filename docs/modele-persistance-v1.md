@@ -1,6 +1,6 @@
 # Modèle de persistance KACHIMA — V1
 
-**Statut :** modèle logique validé pour le périmètre non secret ; migration SQL versionnée et adaptateur `PostgresMessageRepository` implémentés. L'adaptateur n'est pas encore injecté au démarrage de l'API.
+**Statut :** modèle logique validé pour le périmètre non secret ; migration SQL versionnée et adaptateur `PostgresMessageRepository` implémentés et testés sur PostgreSQL réel en CI. L'adaptateur n'est pas encore injecté au démarrage de l'API.
 **Périmètre :** séparation PostgreSQL / Redis, données durables, données temporaires et prérequis de sécurité.
 
 ## 1. Objectif
@@ -135,8 +135,9 @@ Il est préférable d'assumer explicitement cette limite plutôt que de stocker 
 1. Valider ce modèle logique et sa séparation des responsabilités.
 2. Définir les contrats de repository de l'API, sans y faire transiter de secrets non spécifiés.
 3. **Réalisé :** migration SQL versionnée et tests d'intégrité des métadonnées ; exécution PostgreSQL dans la CI.
-4. **Réalisé en code :** pilote `pg` et adaptateur `PostgresMessageRepository` avec transitions atomiques par `UPDATE` conditionnel. Restent à finaliser les tests d'intégration PostgreSQL en CI et à définir le mécanisme d'application des migrations en environnement applicatif.
-5. Définir séparément les protocoles de vérification, de révocation et de grant avant d'ajouter leurs données.
-6. Ajouter Redis et ses TTL lorsque les règles anti-abus et d'autorisation seront arrêtées.
+4. **Réalisé et testé en CI :** pilote `pg`, adaptateur `PostgresMessageRepository`, transitions atomiques par `UPDATE` conditionnel et tests d'intégration PostgreSQL sous concurrence.
+5. Définir le runner d'application des migrations et le cycle de vie du pool PostgreSQL en environnement applicatif.
+6. Définir séparément les protocoles de vérification, de révocation et de grant avant d'ajouter leurs données.
+7. Ajouter Redis et ses TTL lorsque les règles anti-abus et d'autorisation seront arrêtées.
 
 **Règle de sécurité :** aucune implémentation ne doit considérer qu'une donnée est sûre à persister simplement parce que son champ API est typé comme une chaîne opaque.
