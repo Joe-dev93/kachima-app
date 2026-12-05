@@ -4,6 +4,8 @@ Ce dossier regroupe les spécifications fonctionnelles, l'architecture, les déc
 
 ## Documents
 
+- [État de référence du projet](ETAT-PROJET-KACHIMA.md) — source de vérité opérationnelle : validé, réalisé, en cours, restant et prochaine action exacte.
+
 - [Architecture fonctionnelle V1](architecture-fonctionnelle-v1.md) — parcours expéditeur/destinataire, rôle des composants, flux de données, règles retenues et points de sécurité à résoudre.
 - [Architecture technique V1](architecture-technique-v1.md) — applications, stockage, bibliothèques partagées et ordre de réalisation.
 - [ADR-001 — Service minimal de sécurité](decisions/ADR-001-service-securite-minimal.md) — contrôle des tentatives et autorisation d'accès, sans stockage des photos ni des messages.
