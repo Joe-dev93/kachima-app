@@ -87,11 +87,13 @@ test("subsequent authorizations do not reset firstAuthorizedAt", async () => {
   const result = await repository.registerAuthorization("message-reference-1", later);
 
   assert.equal(result.outcome, "subsequent_authorization");
-  assert.equal(
-    result.message?.firstAuthorizedAt?.toISOString(),
-    firstAccessAt.toISOString(),
-  );
-  assert.equal(result.message?.status, "consumed");
+  if (result.outcome === "subsequent_authorization") {
+    assert.equal(
+      result.message.firstAuthorizedAt?.toISOString(),
+      firstAccessAt.toISOString(),
+    );
+    assert.equal(result.message.status, "consumed");
+  }
 });
 
 test("expires an active message and denies authorization at the expiry boundary", async () => {
