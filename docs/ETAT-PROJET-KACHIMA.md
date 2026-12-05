@@ -108,9 +108,11 @@ La conception de l'orchestration est consignée dans `docs/architecture-orchestr
 
 **Lot A — avancement :** les catégories d'erreurs applicatives sûres et leur traduction HTTP sont implémentées dans `apps/api/src/messages/application-errors.ts` et `apps/api/src/app.ts`. Les tests correspondants sont dans `apps/api/test/app.test.ts`. La première exécution a révélé une assertion de test incorrecte ; elle a été corrigée dans `0c5a639a6f1840d4e36023a1ce3ee78135f23866`. La CI de ce commit est réussie : [run 47510223075](https://github.com/Joe-dev93/kachima-app/actions/runs/47510223075).
 
-**Prochaine tâche :** définir l'injection des dépendances de l'orchestrateur et les tests structurels associés, sans service factice en production et sans implémenter de mécanisme cryptographique non spécifié.
+**Correction après vérification du code :** l'injection HTTP existe déjà dans `buildApp(messageServices)` et `apps/api/test/messages-routes.test.ts` teste les trois délégations route → service. Ces tâches ne sont donc pas à refaire. La CI du HEAD `0b6aab1` est réussie (run `47510269282`).
 
-Ne modifier ni les contrats API V1 ni les routes existantes, sauf défaut démontré par un test. Ne brancher pas le serveur sur le repository mémoire en production.
+**Prochaine action exacte :** résoudre une contradiction du contrat avant de concevoir l'orchestrateur métier : `CreateMessageRequest` et son schéma exigent `accessCode` à la création, alors que `docs/api-contrats-v1.md` affirme que le code est transmis uniquement lors de l'autorisation. Ne pas trancher seul ni modifier le contrat V1 sans validation. Une fois cette règle clarifiée, définir les ports métier réels et leurs tests structurels. Les protocoles cryptographiques, grants, idempotence et anti-abus restent bloqués tant qu'ils ne sont pas spécifiés.
+
+Ne pas brancher le serveur sur le repository mémoire en production.
 
 ## 7. Journal de suivi
 
@@ -119,5 +121,6 @@ Ne modifier ni les contrats API V1 ni les routes existantes, sauf défaut démon
 | 2026-12-05 | État initial établi après audit du dépôt ; HEAD contrôlé et CI vérifiée. | `74c10b2d98820bf08a441e60b5132c659d503b23` |
 | 2026-12-05 | CI des commits de suivi documentaire réussie ; conception d'orchestration et index mises à jour. | `4bb0ef0a1da6eaeba5efa2464c4bfbe2e9d651cd`, `ef00c1b32b66767ece00fc7df4d36d0e8df161fd` |
 | 2026-12-05 | Première tranche Lot A : catégories d'erreurs applicatives sûres, mapping HTTP et tests ajoutés. Une assertion de test a échoué puis été corrigée ; CI finale réussie. | `e1df31296cc5d2688762c8abd3394cb49ac55018`, `92e320377b644c992db6dc767b0e8fefc5a1a95a`, `fb01282a88f52daf65880d8aee1886aa30f69381`, `0c5a639a6f1840d4e36023a1ce3ee78135f23866` |
+| 2026-12-05 | Audit de continuité : injection HTTP et tests des trois routes confirmés comme déjà réalisés ; prochaine étape corrigée pour traiter la contradiction `accessCode` entre DTO/schéma et contrat API. | `0b6aab13497336cdb21ddf8a70b01d51a775e994` |
 
 À chaque mise à jour, ajouter une ligne indiquant le commit et le résultat des vérifications.
