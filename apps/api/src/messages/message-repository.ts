@@ -1,5 +1,8 @@
 import type { MessageStatus } from "@kachima/core";
 
+/** A message that has entered server-side persistence; drafts are not stored. */
+export type PersistedMessageStatus = Exclude<MessageStatus, "draft">;
+
 /**
  * Durable metadata for one message.
  *
@@ -9,7 +12,7 @@ import type { MessageStatus } from "@kachima/core";
 export interface PersistedMessage {
   readonly id: string;
   readonly messageReference: string;
-  readonly status: MessageStatus;
+  readonly status: PersistedMessageStatus;
   readonly createdAt: Date;
   readonly expiresAt: Date | null;
   readonly firstAuthorizedAt: Date | null;
@@ -23,67 +26,39 @@ export interface NewMessageRecord {
 }
 
 export type AuthorizationRegistrationResult =
-  | {
-      readonly outcome: "first_authorization";
-      readonly message: PersistedMessage;
-    }
-  | {
-      readonly outcome: "subsequent_authorization";
-      readonly message: PersistedMessage;
-    }
+  | { readonly outcome: "first_authorization"; readonly message: PersistedMessage }
+  | { readonly outcome: "subsequent_authorization"; readonly message: PersistedMessage }
   | { readonly outcome: "not_found" }
   | { readonly outcome: "expired" }
   | { readonly outcome: "revoked" }
   | { readonly outcome: "not_authorizable" };
 
 export type RevocationResult =
-  | {
-      readonly outcome: "revoked";
-      readonly message: PersistedMessage;
-    }
-  | {
-      readonly outcome: "already_revoked";
-      readonly message: PersistedMessage;
-    }
+  | { readonly outcome: "revoked"; readonly message: PersistedMessage }
+  | { readonly outcome: "already_revoked"; readonly message: PersistedMessage }
   | { readonly outcome: "not_found" }
   | { readonly outcome: "not_revocable" };
 
 /**
  * Persistence boundary for message lifecycle metadata.
- *
- * Implementations must make lifecycle-changing methods atomic. They are
- * called only after the application service has validated the relevant
- * access proof. This repository never receives raw credentials or secrets.
+ * Lifecycle-changing methods must be atomic. They are called only after the
+ * application service validates the relevant proof; raw credentials never
+ * cross this boundary.
  */
 export interface MessageRepository {
-  /** Insert a new active message; messageReference must be unique. */
   create(input: NewMessageRecord): Promise<PersistedMessage>;
-
-  /** Return durable metadata, or null when the reference does not exist. */
-  findByReference(
-    messageReference: string,
-  ): Promise<PersistedMessage | null>;
+  findByReference(messageReference: string): Promise<PersistedMessage | null>;
 
   /**
-   * Atomically register an already-authenticated read authorization.
-   *
-   * The first successful authorization changes active -> consumed and sets
-   * firstAuthorizedAt once. Later authorizations may be reported while the
-   * lifecycle status remains consumed. Expiration and revocation always deny
-   * authorization. Implementations must handle concurrent calls safely.
+   * First authorization changes active -> consumed and sets firstAuthorizedAt
+   * once. Later authorizations may be reported while status remains consumed.
+   * Expiration and revocation always deny authorization.
    */
   registerAuthorization(
     messageReference: string,
     authorizedAt: Date,
   ): Promise<AuthorizationRegistrationResult>;
 
-  /**
-   * Atomically revoke an eligible message after its revocation proof has
-   * already been verified by the application service. Repeated revocation
-   * is idempotent. The repository must never accept the raw proof itself.
-   */
-  revoke(
-    messageReference: string,
-    revokedAt: Date,
-  ): Promise<RevocationResult>;
+  /** Revoke an active message after proof verification; repeated revoke is idempotent. */
+  revoke(messageReference: string, revokedAt: Date): Promise<RevocationResult>;
 }
