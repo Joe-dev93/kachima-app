@@ -148,8 +148,9 @@ Bloqué avant implémentation complète :
 - Implémenter les opérations applicatives complètes et leurs tests de sécurité.
 
 ### Lot C — Persistance durable
-- Adapter le repository à PostgreSQL et prouver l'atomicité sous concurrence.
-- **Réalisé pour le schéma initial :** migration PostgreSQL `apps/api/migrations/0001_create_messages.sql` et tests d'intégrité exécutés en CI sur PostgreSQL réel.
+- **Réalisé en code :** `PostgresMessageRepository` implémente `MessageRepository` sur le pilote `pg`. Les transitions active→consumed, active→expired et active→revoked utilisent des `UPDATE` conditionnels atomiques, sans vérificateur ni secret.
+- Migration PostgreSQL `apps/api/migrations/0001_create_messages.sql` et tests d'intégrité exécutés en CI sur PostgreSQL réel.
+- Tests d'intégration de l'adaptateur dans `apps/api/test/postgres-message-repository.test.ts`, dont 16 autorisations concurrentes et deux révocations concurrentes ; résultat CI à confirmer.
 - Ajouter Redis pour les données temporaires dont les TTL et sémantiques ont été décidés.
 - Brancher les services réels au démarrage seulement lorsque leurs dépendances obligatoires sont disponibles.
 
@@ -172,6 +173,6 @@ L'injection HTTP et les tests route → service existent déjà ; ils sont consi
 
 **Migration PostgreSQL initiale réalisée :** table `messages` limitée aux métadonnées non secrètes, avec contraintes d'unicité, de dates et de cohérence des états. Les tests SQL sont exécutés contre PostgreSQL dans la CI. Références : `apps/api/migrations/0001_create_messages.sql` et `apps/api/migrations/tests/0001_create_messages.test.sql`.
 
-**Prochaine action hors protocole sensible :** ajouter le pilote PostgreSQL et construire l'adaptateur `MessageRepository` durable, avec opérations atomiques et tests d'intégration sous concurrence. Cette étape ne doit pas encore brancher les routes au démarrage ni ajouter de colonnes de sécurité, de secrets ou de grants. Le repository mémoire reste réservé aux tests et au développement local.
+**Travail en cours hors protocole sensible :** finaliser la validation CI de l'adaptateur PostgreSQL et de ses tests d'intégration. L'adaptateur reste volontairement non injecté dans `server.ts` tant que les tests d'atomicité ne sont pas verts. Ensuite : définir le runner de migrations et la configuration de connexion (variables d'environnement, pool, fermeture propre), sans brancher de services applicatifs incomplets et sans ajouter de champs secrets. Le repository mémoire reste réservé aux tests et au développement local.
 
 Le désaccord documentaire sur la présence de `accessCode` dans la création reste noté et reporté avec le chantier sécurité ; ne pas corriger unilatéralement les DTO, schémas ou contrats API. Ne pas brancher le serveur sur un faux service ni sur le repository mémoire en production.
