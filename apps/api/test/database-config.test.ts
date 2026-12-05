@@ -43,22 +43,29 @@ test("database pool settings reject malformed and out-of-range values", () => {
   );
 });
 
-test("production requires verified TLS", () => {
+test("production defaults to verified TLS and cannot disable it", () => {
+  const defaultConfig = loadDatabaseConfig({
+    ...validEnvironment,
+    NODE_ENV: "production",
+  });
+  assert.deepEqual(defaultConfig.ssl, { rejectUnauthorized: true });
+
   assert.throws(
     () =>
       loadDatabaseConfig({
         ...validEnvironment,
         NODE_ENV: "production",
+        PG_SSL: "disable",
       }),
     /PG_SSL=require is mandatory/,
   );
 
-  const config = loadDatabaseConfig({
+  const explicitConfig = loadDatabaseConfig({
     ...validEnvironment,
     NODE_ENV: "production",
     PG_SSL: "require",
   });
-  assert.deepEqual(config.ssl, { rejectUnauthorized: true });
+  assert.deepEqual(explicitConfig.ssl, { rejectUnauthorized: true });
 });
 
 test("TLS mode is explicit and validated", () => {
