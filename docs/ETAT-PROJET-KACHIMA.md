@@ -2,7 +2,8 @@
 
 **Dernière vérification :** 5 décembre 2026  
 **Branche contrôlée :** `main`  
-**Commit de référence au moment de l'audit :** `74c10b2d98820bf08a441e60b5132c659d503b23`
+**Dernier commit documentaire :** `ef00c1b32b66767ece00fc7df4d36d0e8df161fd`  
+**Base de code auditée :** `947c4b385f07dda1d4d6f67a95f4f5590a2f16e2`
 
 Ce document est le point de reprise opérationnel du projet. Il doit être actualisé après chaque étape significative. Il ne remplace pas les spécifications détaillées : il indique leur statut et les preuves présentes dans le dépôt.
 
@@ -103,16 +104,17 @@ Aucun développement improvisé ne doit être fait sur :
 
 ## 6. Prochaine action exacte
 
-La prochaine tâche n'est ni de refaire les contrats, ni de réécrire les routes, ni de recréer le repository mémoire.
+La conception ciblée de l'orchestration est maintenant consignée dans `docs/architecture-orchestration-applicative-v1.md`. Elle réutilise les contrats, routes, repository et service de cycle de vie déjà présents.
 
-**Prochaine tâche :** réaliser une conception ciblée de l'orchestration applicative manquante, en partant de `MessageApiServices`, `MessageLifecycleService`, `MessageRepository` et des contrats déjà présents. Cette conception doit inventorier les dépendances de sécurité réellement nécessaires et les points bloqués par les protocoles non spécifiés. Aucun secret ou vérificateur fictif ne doit être implémenté.
+**Prochaine tâche :** Lot A de cette conception : définir les types d'erreurs métier internes et la stratégie d'injection des dépendances, puis ajouter les tests structurels d'orchestration. Aucun vérificateur de code, mécanisme de preuve de révocation, grant, idempotence supposée ou stockage sensible ne doit être implémenté dans ce lot.
 
-Avant de commencer cette tâche, vérifier ce document et le HEAD courant. Ne passer à PostgreSQL qu'après définition et validation des responsabilités applicatives et des opérations atomiques requises.
+Ne modifier ni les contrats API V1 ni les routes existantes, sauf défaut démontré par un test. Ne brancher pas le serveur sur un faux service ou sur le repository mémoire en production.
 
 ## 7. Journal de suivi
 
 | Date | Événement | Référence |
 |---|---|---|
 | 2026-12-05 | État initial établi après audit du dépôt ; HEAD contrôlé et CI vérifiée. | `74c10b2d98820bf08a441e60b5132c659d503b23` |
+| 2026-12-05 | CI des deux commits de suivi réussie ; conception d'orchestration ajoutée et indexée. | `4bb0ef0a1da6eaeba5efa2464c4bfbe2e9d651cd`, `ef00c1b32b66767ece00fc7df4d36d0e8df161fd` |
 
 À chaque mise à jour, ajouter une ligne indiquant le commit et le résultat des vérifications.
