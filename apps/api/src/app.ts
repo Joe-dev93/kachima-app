@@ -1,16 +1,22 @@
 import type { Server } from "node:http";
 import { randomUUID } from "node:crypto";
+import { registerMessageRoutes } from "./messages/routes.js";
+import type { MessageApiServices } from "./messages/contracts.js";
 import Fastify, {
   type FastifyError,
   type FastifyInstance,
 } from "fastify";
 
-export function buildApp(): FastifyInstance<Server> {
+export function buildApp(messageServices?: MessageApiServices): FastifyInstance<Server> {
   const app = Fastify<Server>({
     // Logging stays disabled until the security logging policy is specified.
     logger: false,
     genReqId: () => randomUUID(),
   });
+
+  if (messageServices) {
+    void registerMessageRoutes(app, messageServices);
+  }
 
   app.get("/health", async () => ({
     status: "ok",
