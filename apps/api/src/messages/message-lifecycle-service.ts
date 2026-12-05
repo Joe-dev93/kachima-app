@@ -18,9 +18,13 @@ export class MessageLifecycleService {
   ) {}
 
   createActiveMessageMetadata(
-    input: NewMessageRecord,
+    input: Omit<NewMessageRecord, "createdAt">,
   ): Promise<PersistedMessage> {
-    return this.repository.create(input);
+    // Creation time is always assigned by the server clock, never by the caller.
+    return this.repository.create({
+      ...input,
+      createdAt: this.now(),
+    });
   }
 
   /**
