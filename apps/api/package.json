@@ -9,7 +9,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "tsx --test test/*.test.ts",
-    "test:contracts": "tsx --test test/contracts/*.test.ts"
+    "test:contracts": "tsx --test test/contracts/*.test.ts",
+    "db:migrate": "tsx src/db/migrate.ts"
   },
   "type": "module",
   "dependencies": {
