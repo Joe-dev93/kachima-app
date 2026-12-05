@@ -61,11 +61,9 @@ Responsabilités :
 
 Le traitement de l'image et du texte déchiffré doit, autant que possible, rester dans le navigateur. La photo et le message en clair ne doivent pas être téléversés sur le serveur dans l'architecture cible.
 
-### C. Service minimal de sécurité (à décider)
+### C. Service minimal de sécurité (principe accepté)
 
-Un service serveur n'est pas nécessaire pour transporter les messages. Il pourrait toutefois être nécessaire pour appliquer une limitation réelle des tentatives et protéger le secret cryptographique associé au code court.
-
-Il ne devra pas devenir une messagerie ni héberger les photos ou les messages en clair. Son rôle exact, les données qu'il reçoit et leur durée de conservation restent à spécifier.
+Le principe d'un service serveur minimal est accepté. Il contrôle les tentatives et autorise le déverrouillage, sans transporter ni stocker les photos ou les messages. Il ne devient ni une messagerie ni un hébergement de contenu. Voir [ADR-001 — Service minimal de sécurité](decisions/ADR-001-service-securite-minimal.md).
 
 ## 5. Données et flux
 
@@ -119,7 +117,7 @@ Aucune technologie ne doit être considérée comme définitivement choisie tant
 
 1. technologie de l'application mobile et stratégie iOS/Android ;
 2. technologie du lecteur Web et navigateurs minimums ;
-3. existence et rôle précis du service de sécurité ;
+3. protocole exact de vérification du code et de remise du secret par le service minimal ;
 4. format du paquet secret intégré à l'image ;
 5. stratégie de stéganographie et tolérance à la recompression ;
 6. politique de limitation des tentatives et de durée de validité ;
