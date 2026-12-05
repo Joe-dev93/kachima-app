@@ -1,6 +1,6 @@
 # Modèle de persistance KACHIMA — V1
 
-**Statut :** modèle logique validé pour le périmètre non secret ; migration SQL versionnée et adaptateur `PostgresMessageRepository` implémentés et testés sur PostgreSQL réel en CI. L'adaptateur n'est pas encore injecté au démarrage de l'API.
+**Statut :** modèle logique validé pour le périmètre non secret ; migration SQL versionnée, adaptateur `PostgresMessageRepository`, configuration du pool et runner de migrations implémentés. La CI valide l'application répétée des migrations ; l'adaptateur n'est pas encore injecté au démarrage de l'API.
 **Périmètre :** séparation PostgreSQL / Redis, données durables, données temporaires et prérequis de sécurité.
 
 ## 1. Objectif
@@ -136,8 +136,9 @@ Il est préférable d'assumer explicitement cette limite plutôt que de stocker 
 2. Définir les contrats de repository de l'API, sans y faire transiter de secrets non spécifiés.
 3. **Réalisé :** migration SQL versionnée et tests d'intégrité des métadonnées ; exécution PostgreSQL dans la CI.
 4. **Réalisé et testé en CI :** pilote `pg`, adaptateur `PostgresMessageRepository`, transitions atomiques par `UPDATE` conditionnel et tests d'intégration PostgreSQL sous concurrence.
-5. Définir le runner d'application des migrations et le cycle de vie du pool PostgreSQL en environnement applicatif.
-6. Définir séparément les protocoles de vérification, de révocation et de grant avant d'ajouter leurs données.
-7. Ajouter Redis et ses TTL lorsque les règles anti-abus et d'autorisation seront arrêtées.
+5. **Réalisé en code :** configuration stricte du pool (`DATABASE_URL`, paramètres bornés, TLS vérifié en production), callback obligatoire pour les erreurs de clients inactifs, et runner de migrations sérialisé par verrou consultatif avec transactions et empreintes SHA-256. La CI vérifie l'idempotence en lançant le runner deux fois.
+6. Intégrer le pool à la composition applicative lorsque les services métier seront prêts ; garantir `pool.end()` à l'arrêt.
+7. Définir séparément les protocoles de vérification, de révocation et de grant avant d'ajouter leurs données.
+8. Ajouter Redis et ses TTL lorsque les règles anti-abus et d'autorisation seront arrêtées.
 
 **Règle de sécurité :** aucune implémentation ne doit considérer qu'une donnée est sûre à persister simplement parce que son champ API est typé comme une chaîne opaque.
