@@ -6,7 +6,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { parse } from "yaml";
 
-const openApiPath = new URL("../../../../docs/openapi-v1.yaml", import.meta.url);
+const openApiPath = new URL("../../../docs/openapi-v1.yaml", import.meta.url);
 const openApiText = await readFile(fileURLToPath(openApiPath), "utf8");
 const specification = parse(openApiText) as {
   openapi: string;
