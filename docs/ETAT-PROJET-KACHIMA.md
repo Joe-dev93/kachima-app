@@ -2,7 +2,7 @@
 
 **Dernière vérification :** 5 décembre 2026  
 **Branche contrôlée :** `main`  
-**Dernier commit de suivi vérifié avant cette mise à jour :** `8856cdcaf2774d6c45d1c57996b3804a077372b7`  
+**Dernier commit de suivi vérifié avant cette mise à jour :** `7dc64fa8f91a785081f5d834702be2ab2db35873`  
 **Dernier commit de code :** `0c5a639a6f1840d4e36023a1ce3ee78135f23866`
 
 Ce document est le point de reprise opérationnel du projet. Il doit être actualisé après chaque étape significative. Il ne remplace pas les spécifications détaillées : il indique leur statut et les preuves présentes dans le dépôt.
@@ -66,7 +66,7 @@ La dernière exécution de la CI vérifiée pour le HEAD précédent à l'étude
 - Run : [47515854234](https://github.com/Joe-dev93/kachima-app/actions/runs/47515854234)
 - Résultat : `completed / success`.
 
-Les mises à jour documentaires de l'étude OPAQUE ont ensuite été commitées ; leur CI doit être contrôlée séparément avant de déclarer le suivi documentaire terminé.
+Les mises à jour documentaires de l'étude OPAQUE sont en cours de vérification CI. Runs observés : [47516078222](https://github.com/Joe-dev93/kachima-app/actions/runs/47516078222) pour la spécification initiale de l'étude et [47516085300](https://github.com/Joe-dev93/kachima-app/actions/runs/47516085300) pour l'index ; tous deux étaient `in_progress` au dernier contrôle. Le dernier ajustement de la spécification et cette mise à jour de suivi doivent également être vérifiés.
 - Le workflow couvre les tests core, tests API, contrats OpenAPI, compilation API et vérification TypeScript.
 
 Cette réussite confirme les contrôles exécutés par la CI ; elle ne signifie pas que les fonctions de sécurité ou la persistance de production sont achevées.
@@ -119,7 +119,7 @@ La conception de l'orchestration est consignée dans `docs/architecture-orchestr
 
 **Résultat de l'étude comparative — 5 décembre 2026 :** OPAQUE (RFC 9807) est identifiée comme candidate prioritaire. Le code à quatre chiffres peut être le mot de passe PAKE sans être transmis en clair ; l'expéditeur et le lecteur peuvent obtenir la même export_key côté client, qui enveloppe une clé de contenu aléatoire. La photo seule ne permet alors pas de vérifier les codes hors ligne. Limite majeure documentée : un serveur OPAQUE unique entièrement compromis avec son secret OPRF permet une recherche exhaustive ; une OPRF à seuil multi-serveurs est une piste de recherche, non une intégration prête à coder. L'inscription et la lecture nécessitent une connexion en ligne. Détails et séquence : `docs/protocole-acces-deverrouillage-v1.md`, sections 4 et 5.
 
-**Prochaine action exacte :** terminer l'arbitrage du modèle de menace avant tout code : confirmer si KACHIMA accepte le risque résiduel d'une compromission complète d'un serveur OPAQUE unique, ou si la protection contre ce scénario impose d'étudier une OPRF à seuil multi-serveurs. Vérifier également l'acceptabilité de la connexion obligatoire à la création et à la lecture. Ne pas modifier les DTO, schémas, OpenAPI, tests ni le code cryptographique avant cet arbitrage. PostgreSQL de production et orchestrateur complet restent bloqués.
+**Prochaine action exacte :** arbitrer le modèle de menace OPAQUE avant tout code : serveur unique avec risque résiduel de compromission complète, ou étude d'une OPRF à seuil multi-serveurs. Confirmer aussi l'acceptabilité de la connexion obligatoire à la création et à chaque lecture, puis définir le budget d'essais et la protection anti-blocage. Ne pas modifier les DTO, schémas, OpenAPI, tests ni le code cryptographique avant ces arbitrages. PostgreSQL de production et orchestrateur complet restent bloqués.
 
 Ne pas brancher le serveur sur le repository mémoire en production.
 
@@ -135,5 +135,6 @@ Ne pas brancher le serveur sur le repository mémoire en production.
 | 2026-12-05 | Correction de la spécification pour préserver le parcours déjà validé : code 4 chiffres transmis d'abord via une plateforme existante, puis photo + lien, lecteur sans installation, affichage 15 secondes ; aucun secret long supplémentaire imposé. | `bef6ad1d81f8b2a975b7320307c416918e0fba26` |
 | 2026-12-05 | Étude comparative de sécurité : ajout d'une séquence candidate OPAQUE avec export_key côté client, séparation des clés, analyse des scénarios de compromission, tentatives en ligne et piste OPRF à seuil. Aucun code applicatif, DTO ou contrat API modifié. | `88de73ff9479fb099f6ca9d9c2bdf836c6de14d2` |
 | 2026-12-05 | Index documentaire actualisé pour refléter la candidate OPAQUE et ses limites. | `8856cdcaf2774d6c45d1c57996b3804a077372b7` |
+| 2026-12-05 | Arbitrages restant à établir précisés : compromission du serveur unique ou OPRF à seuil, connexion obligatoire, budget de tentatives et évaluation de la bibliothèque. Aucune modification du code applicatif. | `7dc64fa8f91a785081f5d834702be2ab2db35873` |
 
 À chaque mise à jour, ajouter une ligne indiquant le commit et le résultat des vérifications.
