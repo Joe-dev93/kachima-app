@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { buildApp } from "../src/app.js";
 import type { MessageApiServices } from "../src/messages/contracts.js";
+import { MessageApplicationError } from "../src/messages/application-errors.js";
 
 test("health endpoint reports that the API process is available", async () => {
   const app = buildApp();
@@ -104,5 +105,77 @@ test("oversized request bodies return the documented 413 error envelope", async 
     assert.equal(typeof response.json().error.requestId, "string");
   } finally {
     await app.close();
+  }
+});
+
+
+test("application access failures use one generic response without leaking details", async () => {
+  const app = buildApp({
+    async createMessage() {
+      throw new MessageApplicationError("ACCESS_DENIED");
+    },
+    async authorizeMessageRead() {
+      throw new MessageApplicationError("ACCESS_DENIED");
+    },
+    async revokeMessage() {
+      throw new MessageApplicationError("ACCESS_DENIED");
+    },
+  });
+
+  try {
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/messages",
+      payload: {
+        clientRequestId: "request-1",
+        accessCode: "4821",
+        protectedUnlockMaterial: "opaque-data",
+      },
+    });
+
+    assert.equal(response.statusCode, 401);
+    assert.deepEqual(response.json().error.code, "GENERIC_ACCESS_DENIED");
+    assert.equal(response.json().error.message, "Accès impossible.");
+    assert.equal(JSON.stringify(response.json()).includes("ACCESS_DENIED"), false);
+  } finally {
+    await app.close();
+  }
+});
+
+test("application conflict and rate-limit failures map to documented HTTP statuses", async () => {
+  const cases = [
+    { code: "CONFLICT" as const, status: 409, responseCode: "CONFLICT" },
+    { code: "RATE_LIMITED" as const, status: 429, responseCode: "RATE_LIMITED" },
+  ];
+
+  for (const item of cases) {
+    const app = buildApp({
+      async createMessage() {
+        throw new MessageApplicationError(item.code);
+      },
+      async authorizeMessageRead() {
+        throw new MessageApplicationError(item.code);
+      },
+      async revokeMessage() {
+        throw new MessageApplicationError(item.code);
+      },
+    });
+
+    try {
+      const response = await app.inject({
+        method: "POST",
+        url: "/v1/messages",
+        payload: {
+          clientRequestId: "request-1",
+          accessCode: "4821",
+          protectedUnlockMaterial: "opaque-data",
+        },
+      });
+
+      assert.equal(response.statusCode, item.status);
+      assert.equal(response.json().error.code, item.responseCode);
+    } finally {
+      await app.close();
+    }
   }
 });
