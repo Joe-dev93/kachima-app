@@ -119,18 +119,24 @@ test("runtime preserves both shutdown failures", async () => {
 
 test("signal handlers share one shutdown and can be uninstalled", async () => {
   const signals = new FakeSignalSource();
-  let closeCount = 0;
+  let httpCloseCount = 0;
+  let poolEndCount = 0;
   let releaseClose!: () => void;
   const closeGate = new Promise<void>((resolve) => { releaseClose = resolve; });
-  const uninstall = installShutdownHandlers(
+  const runtime = new ApiRuntime(
     {
       async close() {
-        closeCount += 1;
+        httpCloseCount += 1;
         await closeGate;
       },
     },
-    signals,
+    {
+      async end() {
+        poolEndCount += 1;
+      },
+    },
   );
+  const uninstall = installShutdownHandlers(runtime, signals);
 
   assert.equal(signals.listenerCount("SIGINT"), 1);
   assert.equal(signals.listenerCount("SIGTERM"), 1);
@@ -140,7 +146,8 @@ test("signal handlers share one shutdown and can be uninstalled", async () => {
   releaseClose();
   await new Promise<void>((resolve) => setImmediate(resolve));
 
-  assert.equal(closeCount, 2);
+  assert.equal(httpCloseCount, 1);
+  assert.equal(poolEndCount, 1);
   assert.equal(signals.exitCode, undefined);
 
   uninstall();
