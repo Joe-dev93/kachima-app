@@ -59,10 +59,10 @@ Le code amont fournit une voie pour supprimer le TP-DKG piloté par le client :
 
 **Architecture cible du laboratoire :** le client initie une cérémonie STP-DKG ; le STP relaie et diffuse les messages mais ne reçoit aucune part secrète ; chaque serveur conserve sa propre part `share[0]). Le client distribue également les parts du partage de zéro. Les serveurs utilisent ensuite ces deux éléments dans libopaque. Le client ne connaît jamais la clé OPRF complète.
 
-La validation amont de `stp_dkg_start_stp` impose `t >= 2` et `n >= 2*t+1`. Dans cette API, `t` est le nombre de parts requis ; le minimum supporté est donc 2-sur-5. Un paramétrage 2-sur-3 est refusé. Le test explicite 3/2 échoue volontairement à l'initialisation pour cette raison ; la CI teste le paramétrage valide 5/2.
+La validation amont de `stp_dkg_start_stp` impose `t >= 2` et `n >= 2*t+1`. Un paramétrage 2-sur-3 est donc refusé. Le paramétrage 5/2 passe cette validation, mais le binaire de test amont `stp-dkg 5 2` segfault ensuite pendant l'initialisation des pairs. La cause n'est pas encore isolée ; il peut s'agir du harnais de test ou de la bibliothèque. **Le 5/2 n'est donc pas considéré comme validé.**
 
-Cette correspondance est une lecture des API amont, pas encore un test d'intégration avec libopaque. Elle doit être confirmée par un test de bout en bout STP-DKG + libopaque avant adoption. Si KACHIMA veut absolument limiter le service à trois nœuds, il faudra évaluer un autre DKG compatible 2-sur-3 ; le TP-DKG de l'exemple reste une solution de laboratoire uniquement.
+La suite amont `make test` réussit son scénario STP-DKG 9/4. Cela prouve que le code fonctionne dans ce scénario, mais pas que les autres tailles sont fiables. L'intégration STP-DKG + libopaque reste à réaliser. Si KACHIMA veut absolument limiter le service à trois nœuds, il faudra évaluer un autre DKG compatible 2-sur-3 ; le TP-DKG de l'exemple reste une solution de laboratoire uniquement.
 
 ## Étape suivante
 
-Tester le STP-DKG de liboprf avec trois participants et seuil deux, sans tiers de confiance client ; fournir les parts au callback `keygen` de libopaque et rejouer le test OPAQUE 2-sur-3. Ensuite, tester l'enveloppement local d'une clé de contenu dont l'enveloppe est intégrée à la photo. Ne pas relier ce laboratoire à l'API KACHIMA ni aux données utilisateur avant validation.
+Isoler le segfault du scénario STP-DKG 5/2 ou sélectionner un paramétrage amont réellement testé (le scénario 9/4 de la suite passe), puis intégrer ses parts au callback `keygen` de libopaque. Ensuite, tester l'enveloppement local d'une clé de contenu dont l'enveloppe est intégrée à la photo. Ne pas relier ce laboratoire à l'API KACHIMA ni aux données utilisateur avant validation.
