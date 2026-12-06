@@ -192,6 +192,11 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install ./security-lab/vendor/liboprf/python ./security-lab/vendor/libopaque/python ./security-lab/vendor/opaque-store/client
 
+      - name: Adapter uniquement le mode de liaison au runner Linux
+        working-directory: security-lab/vendor/opaque-store/server
+        run: |
+          python -c "from pathlib import Path; p=Path('build.zig'); s=p.read_text(); old='.linkage = .static,'; assert old in s; p.write_text(s.replace(old, '.linkage = .dynamic,'))"
+
       - name: Compiler le serveur de référence OPAQUE-Store
         working-directory: security-lab/vendor/opaque-store/server
         run: zig build
