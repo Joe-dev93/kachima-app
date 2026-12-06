@@ -5,7 +5,7 @@ import { MessageReadyScreen } from "./src/screens/MessageReadyScreen";
 export default function App() {
   return (
     <SafeAreaView style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor="#020b18" />
+      <StatusBar barStyle="light-content" />
       <MessageReadyScreen />
     </SafeAreaView>
   );
