@@ -87,9 +87,11 @@ Le code brut à quatre chiffres ne doit pas être transmis à l'API. La photo se
 
 ## 7. Prochaine action exacte
 
-**Lot terminé : composition du serveur et arrêt gracieux.** `apps/api/src/runtime.ts` possède l'application Fastify et le pool PostgreSQL ; `close()` ferme Fastify puis le pool, tente les deux opérations en cas d'erreur et partage une promesse unique. Les signaux `SIGINT` et `SIGTERM` déclenchent l'arrêt sans `process.exit()` ; les handlers sont retirés après fermeture complète. Un signal reçu pendant la vérification initiale de PostgreSQL n'est pas compté à tort comme un échec de démarrage. `server.ts` vérifie PostgreSQL avant d'écouter et ferme les ressources si le démarrage échoue. Tests dans `apps/api/test/runtime.test.ts`.
+**Lot terminé : audit et inventaire des ports applicatifs.** Le travail est enregistré dans `docs/ports-applicatifs-v1.md` et référencé dans `docs/architecture-orchestration-applicative-v1.md`. L'inventaire confirme que `MessageRepository` et l'horloge injectée couvrent les dépendances neutres déjà nécessaires. Aucun nouveau port TypeScript n'est à ajouter à ce stade : les dépendances restantes (vérification du code, déverrouillage, preuve de révocation, grants, idempotence et anti-abus) dépendent du protocole de sécurité qui reste volontairement non défini.
 
-**Prochaine action : définir les ports applicatifs nécessaires à la construction de `MessageApiServices`**, en séparant strictement les responsabilités métier des mécanismes de sécurité encore en pause. Nous commencerons par inventorier les dépendances requises par création, autorisation et révocation, puis définir uniquement les interfaces dont les contrats sont indépendants des choix cryptographiques. Aucun adaptateur de sécurité factice ne sera ajouté. Le repository PostgreSQL reste hors des routes tant que les services complets ne sont pas définis.
+**Prochaine action : reprendre la définition du protocole d'accès et de déverrouillage**, lorsque ce chantier sera réouvert. Il faudra résoudre les risques de vérification hors ligne du code à quatre chiffres et définir les preuves échangées sans transmettre le code brut à l'API. Aucun choix cryptographique ni format de secret n'est considéré comme validé à ce stade.
+
+**En attendant cette validation, ne pas implémenter `MessageApiServices`, ne pas brancher `PostgresMessageRepository` aux routes et ne pas créer d'adaptateurs de sécurité provisoires.** Les contrats API et les décisions déjà validées restent inchangés.
 
 ## 8. Journal de suivi récent
 
