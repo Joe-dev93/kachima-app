@@ -132,8 +132,24 @@ def main():
             log.flush()
             log.seek(0)
             output = log.read()
-            if PIN in output or WRONG_PIN in output:
-                raise AssertionError("test PIN appeared in an OPAQUE-Store server log")
+            matches = [
+                (line_number, line)
+                for line_number, line in enumerate(output.splitlines(), start=1)
+                if PIN in line or WRONG_PIN in line
+            ]
+            if matches:
+                # Never expose either test credential in CI output.
+                redacted = []
+                for line_number, line in matches[:10]:
+                    safe_line = line.replace(PIN, "[PIN REDACTED]").replace(
+                        WRONG_PIN, "[WRONG PIN REDACTED]"
+                    )
+                    redacted.append(f"{line_number}: {safe_line[:500]}")
+                raise AssertionError(
+                    "test PIN matched an OPAQUE-Store server log; "
+                    "matching lines (credentials redacted): "
+                    + " | ".join(redacted)
+                )
             log.close()
         for index in range(3):
             shutil.rmtree(TEST_ROOT / "servers" / str(index) / "data", ignore_errors=True)
