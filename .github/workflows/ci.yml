@@ -156,6 +156,58 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential pkgconf libsodium-dev python3-dev
 
+      - name: Préparer le chemin de la bibliothèque libsodium
+        run: |
+          SODIUM_ARCHIVE="$(dpkg -L libsodium-dev | grep '/libsodium.a
+      - name: Installer liboprf pour libopaque
+        run: |
+          sudo make -C security-lab/vendor/liboprf/src install PREFIX=/usr
+          sudo ldconfig
+
+      - name: Compiler et installer libopaque
+        run: |
+          make -C security-lab/vendor/libopaque/src OPRFHOME="$GITHUB_WORKSPACE/security-lab/vendor/liboprf/src" all
+          sudo make -C security-lab/vendor/libopaque/src install PREFIX=/usr
+          sudo ldconfig
+
+      - name: Compiler les tests libopaque
+        run: |
+          make -C security-lab/vendor/libopaque/src OPRFHOME="$GITHUB_WORKSPACE/security-lab/vendor/liboprf/src" tests
+
+      - name: Vérifier explicitement le vecteur RFC 9807
+        run: |
+          LD_LIBRARY_PATH=/usr/lib:$GITHUB_WORKSPACE/security-lab/vendor/libopaque/src \
+            security-lab/vendor/libopaque/src/tests/opaque-tv1
+
+      - name: Tester les échanges OPAQUE standards
+        run: |
+          cd security-lab/vendor/libopaque/src
+          LD_LIBRARY_PATH=/usr/lib:. ./tests/opaque-test
+          LD_LIBRARY_PATH=/usr/lib:. ./tests/opaque-munit --fatal-failures
+
+      - name: Installer les bindings Python locaux
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install \
+            ./security-lab/vendor/liboprf/python \
+            ./security-lab/vendor/libopaque/python \
+            ./security-lab/vendor/opaque-store/client
+
+      - name: Compiler le serveur de référence OPAQUE-Store
+        working-directory: security-lab/vendor/opaque-store/server
+        run: zig build
+
+      - name: Exécuter les tests de référence OPAQUE-Store
+        working-directory: security-lab/vendor/opaque-store
+        run: python -m unittest discover -s test -v
+
+      - name: Vérifier le PIN KACHIMA à quatre chiffres avec seuil 2-sur-3
+        env:
+          OPAQUE_STORE_ROOT: ${{ github.workspace }}/security-lab/vendor/opaque-store
+        run: python security-lab/libopaque/test_kachima_pin.py
+ | head -n1)"
+          sudo ln -sf "$SODIUM_ARCHIVE" /usr/lib/libsodium.a
+
       - name: Compiler et tester liboprf
         run: |
           make -C security-lab/vendor/liboprf/src all
