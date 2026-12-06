@@ -123,5 +123,6 @@ Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6
 | 2026-12-06 | Identification de la piste intégrée libopaque/liboprf/opaque-store ; revue RFC 9807, wrappers, maintenance, licences et audit à effectuer. | `docs/protocole-acces-deverrouillage-v1.md` |
 | 2026-12-06 | Build et tests liboprf/libopaque ; vecteur RFC 9807 n°1 ; test OPAQUE à seuil 2-sur-3 avec PIN de quatre chiffres, mauvais code, seuil insuffisant et contrôle des journaux ; CI complète réussie. | `security-lab/libopaque/`, CI `47627285551` |
 | 2026-12-06 | Limite de test documentée : le TP-DKG de référence est piloté par le client ; DKG distribué côté serveurs requis avant adoption. | `docs/protocole-acces-deverrouillage-v1.md` |
+| 2026-12-06 | Sonde STP-DKG 5/2 : validation initiale acceptée, puis segfault du binaire amont au démarrage des pairs ; étape retirée des contrôles obligatoires, cause à isoler. | CI `47627926843`, `security-lab/libopaque/README.md` |
 
 À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
