@@ -18,6 +18,10 @@ Cette famille de bibliothèques réunit dans du code C :
 
 La bibliothèque `libopaque` contient des fonctions C de seuil pour l'enregistrement et l'authentification. Les bindings JavaScript/WebAssembly et Go ne semblent pas exposer toutes ces fonctions de seuil ; des wrappers seraient donc nécessaires.
 
+## Résultat CI du 6 décembre 2026
+
+Le run `47625897633` a réussi pour les deux dépôts épinglés : compilation et tests liboprf, compilation libopaque, exécution de `opaque-tv1`, tests OPAQUE standards et Munit. Le test de seuil 3hashTDH reste à écrire ; ne pas confondre ce succès de build avec une validation de l'extension seuil.
+
 ## Contrôles effectués par la CI
 
 Le job externe doit :
