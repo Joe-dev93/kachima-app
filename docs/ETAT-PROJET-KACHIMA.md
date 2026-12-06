@@ -1,6 +1,6 @@
 # État de référence du projet KACHIMA
 
-**Dernière vérification :** 6 décembre 2026  
+**Dernière vérification :** 6 décembre 2026 — après fusion de la PR #7  
 **Branche :** `main`  
 **Dernier commit de code de l'API :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
 **Dernier commit du banc d'essai sécurité :** `c54a7e1f5e52b37534baf645461aec685c39455a` — test d'intégration OPAQUE à seuil 2-sur-3 et vérification PIN quatre chiffres.  
@@ -110,7 +110,7 @@ Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6
 ### PR et code présents sur les branches de travail
 
 - **PR [#4 — écran « Message secret prêt »](https://github.com/Joe-dev93/kachima-app/pull/4)** : **fusionnée le 6 décembre 2026 à 12:01:44 UTC** dans `main`, par squash commit `915c562066e1ab345c23e7667f1003b34cfceadb`. Elle apporte le workspace Expo SDK 58, l'écran de confirmation, l'aperçu photo, le lien lecteur, le rappel de transmettre le code séparément et la note indiquant que le message ne sera pas enregistré. Les données réelles de photo et de lecteur restent à fournir.
-- **PR [#5 — partage natif photo + lien](https://github.com/Joe-dev93/kachima-app/pull/5)** : **ouverte, non draft, non fusionnée**, branche `feat/mobile-native-share`, commit de tête vérifié `2f49907f0473ce352670f4cfa1c6752eae5cd4a2`, cible `main`. La comparaison GitHub indique une branche divergente : 23 commits en avance et 2 en retard sur `main` ; la fusion directe est bloquée par des conflits (`mergeable: false`, état `dirty`). La CI du commit de tête est verte : [run 47640365184](https://github.com/Joe-dev93/kachima-app/actions/runs/47640365184).
+- **PR [#5 — partage natif photo + lien](https://github.com/Joe-dev93/kachima-app/pull/5)** : **ouverte, non draft, non fusionnée**, branche `feat/mobile-native-share`, commit de tête vérifié `2f49907f0473ce352670f4cfa1c6752eae5cd4a2`, cible `main`. La comparaison GitHub après fusion de la PR #7 indique une branche divergente : 23 commits en avance et 3 en retard sur `main` ; GitHub signale actuellement `mergeable: false`. La branche doit intégrer les changements de `main` avant toute nouvelle tentative de fusion. La CI du commit de tête est verte : [run 47640365184](https://github.com/Joe-dev93/kachima-app/actions/runs/47640365184).
 - La PR #5 ajoute `react-native-share`, son plugin Expo, le service `shareMessage` et le conteneur `MessageReadyContainer` utilisé par `App.tsx`. Le service contrôle l'URI locale, le MIME image et l'URL HTTPS ; le bouton reste désactivé si l'une de ces données manque.
 
 ### Vérifications réellement effectuées
@@ -158,9 +158,10 @@ Le chantier sécurité décrit ci-dessous reste ouvert et conserve sa prochaine 
 | 2026-12-06 | CI complète redevenue verte ; tests OPAQUE-Store 2-sur-3 de référence, OPAQUE standard, vecteur RFC 9807 n°1, TOPRF, DKG 9/4 amont et PostgreSQL/API réussis. | CI `47628081264` |
 | 2026-12-06 | Harnais STP-DKG 5/2 fiabilisé : exécution sous `ulimit -s 1966000`, marqueur de succès et aucun cheater détecté ; correction CI fusionnée. Le test reste une simulation mono-processus, pas un déploiement multi-serveurs. | PR [#2](https://github.com/Joe-dev93/kachima-app/pull/2), CI PR `47628629695`, CI post-fusion `47629016994`, commit `fa778170` |
 | 2026-12-06 | PR #6 fusionnée à 11:23 UTC : synchronisation documentaire du statut projet, sans modification du code applicatif. | [PR #6](https://github.com/Joe-dev93/kachima-app/pull/6), commit squash `bccfef23d8b152826d27a9ce4e655caf7587d0a2` |
+| 2026-12-06 | PR #7 fusionnée à 13:06:58 UTC : synchronisation du suivi mobile dans le document central ; fusion squash. | [PR #7](https://github.com/Joe-dev93/kachima-app/pull/7), commit `55d05322527717a8071e8b05330481b639b90aa1` |
 | 2026-12-06 | PR #4 fusionnée à 12:01 UTC : premier écran mobile « Message secret prêt », sans pipeline image ni partage natif effectif. | [PR #4](https://github.com/Joe-dev93/kachima-app/pull/4), commit squash `915c562066e1ab345c23e7667f1003b34cfceadb` |
-| 2026-12-06 | PR #5 ouverte, non draft, ciblant `main` : service de partage natif, plugin Expo, conteneur raccordé à `App.tsx`, contrôles URI locale/MIME/HTTPS et gestion d'erreurs. Branche divergente de `main` (23 commits en avance, 2 en retard) ; fusion bloquée par conflits. | [PR #5](https://github.com/Joe-dev93/kachima-app/pull/5), HEAD `2f49907`, CI verte `47640365184` |
-| 2026-12-06 | Tests mobiles exécutés localement après synchronisation de la branche PR #5 : 5/5 réussis ; typecheck TypeScript réussi. Le partage réel sur appareil n'est pas encore vérifié. | `npm run test --workspace=@kachima/mobile`, `npm run typecheck --workspace=@kachima/mobile` |
+| 2026-12-06 | PR #5 ouverte, non draft, ciblant `main` : service de partage natif, plugin Expo, conteneur raccordé à `App.tsx`, contrôles URI locale/MIME/HTTPS et gestion d'erreurs. Après fusion de la PR #7, branche divergente de `main` (23 commits en avance, 3 en retard) ; GitHub indique `mergeable: false`. | [PR #5](https://github.com/Joe-dev93/kachima-app/pull/5), HEAD `2f49907`, CI verte `47640365184` |
+| 2026-12-06 | Tests mobiles exécutés localement après synchronisation de la branche PR #5 : 5/5 réussis ; typecheck TypeScript réussi. Le partage réel sur appareil n'est pas encore vérifié. La CI GitHub du HEAD `2f49907` est réussie (run `47640365184`, quatre jobs réussis). | `npm run test --workspace=@kachima/mobile`, `npm run typecheck --workspace=@kachima/mobile` |
 | 2026-12-06 | Décision dépendances mobile : conserver Expo 58.1.1, Fingerprint 0.22.0 et minimatch 10.2.6 ; aucun override forcé vers minimatch 11 et aucun `npm audit fix --force`. | Vérification locale `npm ls minimatch @expo/fingerprint expo --all` |
 
 
