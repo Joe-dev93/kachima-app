@@ -329,6 +329,6 @@ Ce test valide un flux d'intégration de référence et l'usage de l'`export_key
 
 ### 12.6. Prochaine tâche concrète
 
-Construire le banc de génération de parts sans tiers de confiance client : évaluer et tester le STP-DKG de liboprf avec trois participants, seuil deux, puis fournir les parts au callback `keygen` de libopaque. Tester ensuite l'inscription et l'authentification 2-sur-3 avec cette génération distribuée.
+Construire le banc de génération de parts sans tiers de confiance client : tester le STP-DKG de liboprf avec cinq participants et deux parts requises (paramétrage minimum valide), puis fournir les parts au callback `keygen` de libopaque. Tester ensuite l'inscription et l'authentification 2-sur-5 avec cette génération distribuée. Le STP-DKG amont refuse 2-sur-3 ; si cette topologie est une exigence produit, il faudra sélectionner un autre DKG.
 
 Après cela seulement, réaliser le test d'enveloppe locale de la clé de contenu dans le paquet photo. Ne pas brancher ces composants sur l'API KACHIMA avant validation de ces deux lots et de la persistance protégée.
