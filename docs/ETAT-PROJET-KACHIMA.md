@@ -94,7 +94,7 @@ Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6
 
 **Lots terminés :** audit des ports applicatifs ; tests isolés TOPRF et DKG ; compilation et tests standards libopaque/liboprf ; vecteur réel 1 RFC 9807 ; test d'intégration OPAQUE à seuil 2-sur-3 avec PIN de quatre chiffres. Ces tests sont acquis et ne sont pas à refaire.
 
-**CI complète :** [run 47627285551](https://github.com/Joe-dev93/kachima-app/actions/runs/47627285551) — réussite sur TypeScript, PostgreSQL, TOPRF, DKG, libopaque/liboprf et OPAQUE-Store.
+**CI complète :** [run 47628081264](https://github.com/Joe-dev93/kachima-app/actions/runs/47628081264) — réussite sur TypeScript, PostgreSQL, TOPRF, DKG, libopaque/liboprf et OPAQUE-Store.
 
 **Résultat vérifié :** deux serveurs sur trois suffisent à récupérer la donnée protégée ; un seul ne suffit pas ; un mauvais code est refusé ; une tentative erronée n'empêche pas une lecture correcte ultérieure ; le PIN de test n'apparaît pas dans les journaux.
 
@@ -121,8 +121,9 @@ Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6
 | 2026-12-06 | Banc d'essai TOPRF 2-sur-3, 3-sur-3 et 1-sur-3 ; dépendances Go verrouillées. | `security-lab/toprf/` |
 | 2026-12-06 | Banc d'essai DKG 2-sur-3 ; parts cohérentes et registre public validé ; laboratoires séparés après incompatibilité `ecc` ; CI complète réussie. | `security-lab/dkg/`, CI `47625482429` |
 | 2026-12-06 | Identification de la piste intégrée libopaque/liboprf/opaque-store ; revue RFC 9807, wrappers, maintenance, licences et audit à effectuer. | `docs/protocole-acces-deverrouillage-v1.md` |
-| 2026-12-06 | Build et tests liboprf/libopaque ; vecteur RFC 9807 n°1 ; test OPAQUE à seuil 2-sur-3 avec PIN de quatre chiffres, mauvais code, seuil insuffisant et contrôle des journaux ; CI complète réussie. | `security-lab/libopaque/`, CI `47627285551` |
+| 2026-12-06 | Build et tests liboprf/libopaque ; vecteur RFC 9807 n°1 ; test OPAQUE à seuil 2-sur-3 avec PIN de quatre chiffres, mauvais code, seuil insuffisant et contrôle des journaux ; CI complète réussie après retrait de la sonde STP-DKG 5/2 défaillante des contrôles obligatoires. | `security-lab/libopaque/`, CI `47628081264` |
 | 2026-12-06 | Limite de test documentée : le TP-DKG de référence est piloté par le client ; DKG distribué côté serveurs requis avant adoption. | `docs/protocole-acces-deverrouillage-v1.md` |
 | 2026-12-06 | Sonde STP-DKG 5/2 : validation initiale acceptée, puis segfault du binaire amont au démarrage des pairs ; étape retirée des contrôles obligatoires, cause à isoler. | CI `47627926843`, `security-lab/libopaque/README.md` |
+| 2026-12-06 | CI complète redevenue verte ; tests OPAQUE-Store 2-sur-3 de référence, OPAQUE standard, vecteur RFC 9807 n°1, TOPRF, DKG 9/4 amont et PostgreSQL/API réussis. | CI `47628081264` |
 
 À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
