@@ -3,6 +3,8 @@
 **Statut :** V1 validée comme base fonctionnelle ; les détails cryptographiques et opérationnels restent à spécifier.  
 **Portée :** données échangées et conservées par l'API minimale, sans définir le protocole cryptographique ni le schéma SQL définitif.
 
+> **Addendum sécurité — 6 décembre 2026 (prioritaire sur les descriptions historiques ci-dessous).** Le code brut à quatre chiffres ne doit jamais être transmis au service, même via HTTPS, ni stocké ou journalisé. Les passages ci-dessous qui décrivent `accessCode` comme donnée reçue par l'API, ou `accessCodeVerifier` comme donnée persistée, sont obsolètes et ne doivent pas guider l'implémentation. Le code est traité côté client dans le protocole PAKE retenu. La photo seule ne doit pas permettre de tester les 10 000 codes hors ligne. L'étude OPAQUE + OPRF à seuil est en cours ; aucun vérificateur ni matériel sensible ne doit être ajouté à PostgreSQL avant validation du protocole. Voir [Spécification de sécurité — accès et déverrouillage](protocole-acces-deverrouillage-v1.md).
+
 ## 1. Règles directrices
 
 1. Le service ne reçoit jamais la photo, le paquet secret extrait de l'image ou le message en clair.
