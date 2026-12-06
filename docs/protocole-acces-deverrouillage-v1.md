@@ -303,16 +303,34 @@ Le modèle fonctionnel à tester reste :
 
 Le modèle ci-dessus est une hypothèse de flux à valider avec les fonctions exactes de la RFC 9807 et le mode seuil ; il ne constitue pas encore le protocole final.
 
-### 12.4. Résultat du premier banc de build
+### 12.4. Résultats des bancs d'essai
 
-Le job CI `47625897633` a réussi sur les commits amont épinglés :
-- compilation et tests de `liboprf`, y compris ses tests OPRF/TOPRF/DKG ;
+Le job CI complet `47627285551` a réussi sur les commits amont épinglés :
+- compilation et tests de `liboprf`, y compris OPRF/TOPRF/DKG ;
 - compilation de `libopaque` ;
-- exécution explicite de `opaque-tv1`, qui vérifie le vecteur réel 1 ;
-- tests OPAQUE standards et Munit.
+- exécution explicite de `opaque-tv1`, avec succès sur le vecteur réel 1 de RFC 9807 ;
+- tests OPAQUE standards et Munit ;
+- build du serveur de référence OPAQUE-Store et tests amont ;
+- test KACHIMA spécifique avec PIN aléatoire de quatre chiffres.
 
-Ce résultat valide le build et les tests standards de ces versions. **Il ne valide pas encore le flux OPAQUE à seuil 3hashTDH** : les fonctions de seuil présentes dans le C API n'ont pas encore été appelées dans un test d'intégration KACHIMA.
+**Résultat du test KACHIMA :** inscription avec trois participants ; récupération de la donnée protégée avec deux serveurs sur trois ; refus avec un seul serveur ; refus d'un PIN erroné ; nouvelle lecture correcte après une tentative erronée ; aucun PIN de test trouvé dans les journaux des serveurs.
 
+Ce test valide un flux d'intégration de référence et l'usage de l'`export_key`. Il ne valide pas encore l'architecture de production KACHIMA : le test utilise le mécanisme TP-DKG de l'exemple OPAQUE-Store, dans lequel le client joue le rôle de tiers de confiance pour la génération des parts. Ce choix n'est pas accepté pour la production. Le test stocke également un blob de démonstration côté serveurs ; KACHIMA doit, lui, placer l'enveloppe de la clé de contenu dans la photo.
+
+### 12.5. Limites de sécurité qui restent à résoudre
+
+1. **Dépendance au tiers de confiance DKG :** remplacer le TP-DKG piloté par le client par une génération distribuée côté serveurs, sans qu'un participant unique connaisse la clé OPRF complète. Étudier le STP-DKG de liboprf et ses hypothèses de confiance.
+2. **Faible entropie du PIN :** quatre chiffres ne représentent que 10 000 possibilités. Le PAKE et le seuil empêchent qu'une photo seule fournisse un vérificateur hors ligne ; toutefois, la compromission du nombre de parts suffisant, avec les enregistrements associés, peut rendre une attaque par dictionnaire hors ligne possible. Cette limite doit être intégrée au modèle de menace et aux exigences d'exploitation.
+3. **Enveloppe locale KACHIMA :** démontrer que l'expéditeur et le destinataire obtiennent le même `export_key`, dérivent localement une clé d'enveloppement avec un contexte lié à la référence du message, et peuvent envelopper/désenvelopper une clé de contenu aléatoire dans la photo. Aucun blob de contenu ne doit être stocké sur le serveur.
+4. **Persistance serveur :** spécifier le stockage protégé des enregistrements OPAQUE, des parts OPRF et des parts auxiliaires ; définir chiffrement au repos, séparation des clés, rotation, révocation, expiration et purge.
+5. **Interopérabilité complète :** vérifier les six vecteurs réels et les trois vecteurs factices de RFC 9807, les bindings nécessaires au Web Reader et au mobile, et les fonctions de seuil avec tests négatifs.
+6. **Audit et licence :** vérifier la maintenance, les licences de chaque composant et obtenir une revue de sécurité indépendante avant toute adoption.
+
+### 12.6. Prochaine tâche concrète
+
+Construire le banc de génération de parts sans tiers de confiance client : évaluer et tester le STP-DKG de liboprf avec trois participants, seuil deux, puis fournir les parts au callback `keygen` de libopaque. Tester ensuite l'inscription et l'authentification 2-sur-3 avec cette génération distribuée.
+
+Après cela seulement, réaliser le test d'enveloppe locale de la clé de contenu dans le paquet photo. Ne pas brancher ces composants sur l'API KACHIMA avant validation de ces deux lots et de la persistance protégée.
 ### 12.5. Prochaine tâche concrète
 
 Créer un test C séparé du flux OPAQUE à seuil 2-sur-3, en s'appuyant sur les fonctions déjà présentes :
