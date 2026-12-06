@@ -212,3 +212,6 @@ jobs:
         env:
           OPAQUE_STORE_ROOT: ${{ github.workspace }}/security-lab/vendor/opaque-store
         run: python security-lab/libopaque/test_kachima_pin.py
+
+      - name: Diagnostiquer STP-DKG 5/2 avec AddressSanitizer (non bloquant)
+        run: bash security-lab/libopaque/diagnose_stp_dkg.sh
