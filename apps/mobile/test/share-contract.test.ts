@@ -13,5 +13,5 @@ test("l’écran prêt expose les éléments attendus du parcours produit", asyn
 
 test("l’application ne simule pas un partage natif non implémenté", async () => {
   const source = await readFile("App.tsx", "utf8");
-  assert.match(source, /aucun faux partage/);
+  assert.doesNotMatch(source, /reader\.kachima\.app/);
 });
