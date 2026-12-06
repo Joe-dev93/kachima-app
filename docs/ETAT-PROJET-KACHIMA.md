@@ -14,7 +14,7 @@ Ce document est le point de reprise opérationnel. Il prévaut sur les anciens r
 - Avant chaque modification, vérifier le HEAD, ce document, les fichiers et les tests existants.
 - Distinguer décision produit, code écrit et comportement effectivement vérifié.
 - Ne pas annoncer une fonctionnalité complète si elle n'est pas branchée et testée dans son contexte réel.
-- Ne pas modifier un contrat validé ni reprendre un chantier de sécurité mis en pause sans raison et accord explicites.
+- Ne pas modifier un contrat validé sans raison démontrée. Un chantier explicitement rouvert par l'utilisateur redevient prioritaire et doit être mené jusqu'à validation, tests et documentation.
 - Après chaque lot, actualiser ce document et indiquer la prochaine action exacte.
 
 ## 2. Décisions produit et architecture validées
@@ -71,27 +71,28 @@ La réussite de la CI ne signifie pas que les services métier, la sécurité de
 - Les protocoles de vérification, de révocation et de remise sécurisée du secret ne sont pas validés.
 - Redis, la politique de logs, la rétention, la purge, les limites d'essais et l'idempotence restent à spécifier.
 
-## 6. Sécurité volontairement mise en pause
+## 6. Sécurité et protocole d'accès — chantier rouvert
 
-À la demande de l'utilisateur, l'étude OPAQUE / OPRF à seuil est reportée. OPAQUE demeure une piste étudiée, pas un protocole validé pour la production.
+Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6 décembre 2026**. L'ancienne consigne de mise en pause ne s'applique plus.
 
-Ne pas improviser ni coder :
-- la dérivation ou la vérification du code à quatre chiffres ;
-- le format et la protection de `protectedUnlockMaterial` ;
-- la remise sécurisée du secret de déchiffrement ;
-- le format et l'usage de `authorizationGrant` ;
-- la preuve et la vérification de révocation ;
-- le challenge supplémentaire pour les accès ultérieurs.
-
-Le code brut à quatre chiffres ne doit pas être transmis à l'API. La photo seule ne doit pas permettre de tester les 10 000 codes hors ligne. Ces exigences sont documentées, mais leur protocole reste non arbitré. Ne pas modifier les DTO, schémas ou contrats API unilatéralement.
+- Le code brut à quatre chiffres ne doit jamais être transmis à l'API, stocké ou journalisé.
+- La photo seule ne doit pas permettre de tester les 10 000 codes hors ligne.
+- Le parcours produit reste inchangé : un seul code de quatre chiffres, communiqué séparément ; aucun deuxième secret long.
+- OPAQUE (RFC 9807) reste une candidate, mais OPAQUE seul ne protège pas contre une compromission complète du serveur unique.
+- L'étude porte maintenant sur OPAQUE combiné à une OPRF à seuil (TOPRF/TOPPSS), sans considérer cette composition comme validée avant prototype et revue.
+- Le document de travail est `docs/protocole-acces-deverrouillage-v1.md`. Il contient le modèle de menace, les options, la revue initiale des bibliothèques et les tests obligatoires du prototype.
+- Les DTO et schémas actuels contiennent encore `accessCode` : ils sont incompatibles avec la règle de sécurité cible et doivent être corrigés de façon coordonnée après validation du protocole. Les routes ne doivent pas être activées avant ce correctif.
+- Ne pas brancher `MessageApiServices` ni `PostgresMessageRepository` aux routes avant que les preuves d'accès, grants, révocation, idempotence et anti-abus soient spécifiés et testés.
 
 ## 7. Prochaine action exacte
 
-**Lot terminé : audit et inventaire des ports applicatifs.** Le travail est enregistré dans `docs/ports-applicatifs-v1.md` et référencé dans `docs/architecture-orchestration-applicative-v1.md`. L'inventaire confirme que `MessageRepository` et l'horloge injectée couvrent les dépendances neutres déjà nécessaires. Aucun nouveau port TypeScript n'est à ajouter à ce stade : les dépendances restantes (vérification du code, déverrouillage, preuve de révocation, grants, idempotence et anti-abus) dépendent du protocole de sécurité qui reste volontairement non défini.
+**Lot précédent terminé :** audit et inventaire des ports applicatifs. Il n'est pas à refaire.
 
-**Prochaine action : reprendre la définition du protocole d'accès et de déverrouillage**, lorsque ce chantier sera réouvert. Il faudra résoudre les risques de vérification hors ligne du code à quatre chiffres et définir les preuves échangées sans transmettre le code brut à l'API. Aucun choix cryptographique ni format de secret n'est considéré comme validé à ce stade.
+**Lot en cours :** spécification et prototype isolé du protocole OPAQUE + OPRF à seuil. La revue initiale des sources et bibliothèques est consignée dans `docs/protocole-acces-deverrouillage-v1.md`.
 
-**En attendant cette validation, ne pas implémenter `MessageApiServices`, ne pas brancher `PostgresMessageRepository` aux routes et ne pas créer d'adaptateurs de sécurité provisoires.** Les contrats API et les décisions déjà validées restent inchangés.
+**Prochaine tâche concrète :** établir un banc d'essai cryptographique indépendant de l'API KACHIMA, puis démontrer l'enregistrement, l'authentification, la résistance à la copie de la photo et de la base, et la résistance à la compromission d'un seul participant sur trois. Les choix 2-sur-3 sont une hypothèse de laboratoire, pas une décision de production.
+
+Après réussite de ce lot : revue de sécurité, validation du protocole, mise à jour coordonnée des DTO/schémas/OpenAPI/tests, puis implémentation des services métier et raccordement PostgreSQL. Aucun code cryptographique maison ni activation des routes avant validation.
 
 ## 8. Journal de suivi récent
 
@@ -105,5 +106,6 @@ Le code brut à quatre chiffres ne doit pas être transmis à l'API. La photo se
 | 2026-12-05 | Documentation d'exploitation PostgreSQL ajoutée et indexée. | `c0212118`, `00918ec7`, `4a396efa`, `003f4ee5` |
 | 2026-12-05 | Runtime API, fermeture Fastify puis PostgreSQL, signaux d'arrêt, contrôle de disponibilité DB et tests d'idempotence/erreurs. | `a673cc6`, `3611ab0`, `2080df1`, `cf7f85f`, `d212473`, `6078c23`, `96d1921` |
 | 2026-12-06 | Audit des dépendances applicatives ; inventaire des ports existants et différés, sans abstraction redondante ni interface de sécurité prématurée. | `e877aab`, `2dca8b6`, `1ab33d4`, `6b6e0cb` |
+| 2026-12-06 | Réouverture explicite du chantier sécurité ; revue RFC 9807, TOPPSS et bibliothèques OPAQUE/TOPRF ; préparation du banc d'essai à seuil. | `docs/protocole-acces-deverrouillage-v1.md` |
 
 À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
