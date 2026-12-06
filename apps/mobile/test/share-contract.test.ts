@@ -11,7 +11,17 @@ test("l’écran prêt expose les éléments attendus du parcours produit", asyn
   assert.match(source, /Votre message n’est pas enregistré/);
 });
 
-test("l’application ne simule pas un partage natif non implémenté", async () => {
-  const source = await readFile("App.tsx", "utf8");
-  assert.doesNotMatch(source, /reader\.kachima\.app/);
+test("le service de partage exige un fichier local, un lien HTTPS et un MIME image", async () => {
+  const source = await readFile("src/services/shareMessage.ts", "utf8");
+  assert.match(source, /file:\/\//);
+  assert.match(source, /https:/);
+  assert.match(source, /image\//);
+  assert.match(source, /Share\.open/);
+  assert.match(source, /failOnCancel: false/);
+  assert.doesNotMatch(source, /console\.(log|warn|error)/);
+});
+
+test("la configuration Expo déclare le module natif de partage", async () => {
+  const source = await readFile("app.json", "utf8");
+  assert.match(source, /react-native-share/);
 });
