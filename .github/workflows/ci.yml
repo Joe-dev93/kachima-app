@@ -83,6 +83,18 @@ jobs:
           cache: true
           cache-dependency-path: security-lab/toprf/go.mod
 
+      - name: Résoudre et vérifier les dépendances du laboratoire
+        working-directory: security-lab/toprf
+        run: go mod tidy
+
       - name: Tester la primitive TOPRF isolée
         working-directory: security-lab/toprf
         run: go test -v ./...
+
+      - name: Publier le verrou de dépendances Go généré
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-lab-toprf-go-mod
+          path: |
+            security-lab/toprf/go.mod
+            security-lab/toprf/go.sum
