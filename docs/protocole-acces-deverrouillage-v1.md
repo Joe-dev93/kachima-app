@@ -269,3 +269,48 @@ Cette configuration est un paramètre de prototype, pas une décision de déploi
 - [RFC 9497 — OPRF/VOPRF/POPRF](https://www.rfc-editor.org/rfc/rfc9497.html).
 - [TOPPSS — Threshold OPRF](https://eprint.iacr.org/2017/363), référence de recherche pour la protection contre la compromission d'un sous-ensemble de serveurs.
 - [opaque-ke 4.0.1](https://docs.rs/crate/opaque-ke/4.0.1), implémentation Rust documentée comme conforme à RFC 9807 ; version et intégration à auditer avant adoption.
+
+## 12. Candidat intégré à évaluer : libopaque / liboprf / OPAQUE-Store — 6 décembre 2026
+
+Une piste plus intégrée a été identifiée après la première incompatibilité de versions Go :
+
+### 12.1. Ce que fournit la famille libopaque
+
+- `stef/liboprf` fournit OPRF, TOPRF, 3hashTDH et des mécanismes DKG (JF-DKG et FT-Joint-DL-VSS).
+- `stef/libopaque` implémente OPAQUE en C et contient des points d'entrée spécifiques au mode seuil : `opaque_CreateCredentialResponse_core`, `opaque_CombineCredentialResponses`, `opaque_RecoverCredentials_extBeta`, `opaque_CreateRegistrationResponse_core` et `opaque_CombineRegistrationResponses`.
+- Les bindings JavaScript/WebAssembly et Go existent pour le parcours OPAQUE standard. Les fonctions de seuil ne sont pas toutes exposées par ces bindings : il faudrait auditer et compléter les wrappers avant de les utiliser.
+- `stef/opaque-store` démontre un usage de `export_key` pour chiffrer des données récupérables par mot de passe, avec une variante OPAQUE à seuil. C'est conceptuellement proche de l'enveloppe de clé de contenu KACHIMA, sans imposer que le serveur héberge la photo ou le message.
+
+### 12.2. Réserves bloquantes
+
+1. Le README de `libopaque` se réfère au draft CFRG d'OPAQUE, pas explicitement à la RFC 9807 publiée en juillet 2025. La compatibilité avec la RFC finale n'est donc pas acquise. Il faut exécuter les vecteurs RFC 9807 et des tests d'interopérabilité.
+2. Le dernier commit repéré de `libopaque` date du 24 juin 2025. L'activité, les correctifs, les dépendances et la maintenance doivent être évalués.
+3. La bibliothèque C principale est LGPL-3.0-or-later ; le paquet npm JavaScript annonce GPL-3.0. Il faut vérifier les licences de chaque composant et l'impact sur la distribution KACHIMA avant toute adoption.
+4. Les fonctions C de seuil ne sont pas toutes exposées dans les wrappers Go/JavaScript actuels. Une couche native/FFI ou des wrappers dédiés seraient nécessaires, avec gestion stricte des buffers secrets et de leur effacement.
+5. Aucune revue indépendante récente de cette combinaison précise OPAQUE + 3hashTDH + DKG n'a été confirmée pendant cette première inspection. Le nom du protocole ou l'existence de tests ne remplace pas un audit.
+
+### 12.3. Conséquence pour KACHIMA
+
+Cette piste pourrait fournir une voie plus directe que l'assemblage séparé de `bytemare/dkg` et `bytemare/voprf`, dont les versions examinées de `ecc` sont incompatibles. Elle n'est pas encore choisie.
+
+Le modèle fonctionnel à tester reste :
+- le code de quatre chiffres est utilisé uniquement côté client dans le PAKE ;
+- l'expéditeur et le destinataire obtiennent le même `export_key` après enregistrement/connexion ;
+- l'expéditeur dérive localement une clé d'enveloppement et chiffre une clé de contenu aléatoire avec celle-ci ;
+- la photo transporte le message chiffré et la clé de contenu enveloppée ;
+- le destinataire récupère l'`export_key` par le protocole, ouvre localement l'enveloppe, puis déchiffre le message dans le navigateur ;
+- le serveur ne reçoit ni photo, ni message, ni clé de contenu, ni code brut. Il ne conserve que les enregistrements OPAQUE et métadonnées nécessaires au contrôle.
+
+Le modèle ci-dessus est une hypothèse de flux à valider avec les fonctions exactes de la RFC 9807 et le mode seuil ; il ne constitue pas encore le protocole final.
+
+### 12.4. Prochaine tâche concrète
+
+Créer un banc d'interopérabilité séparé qui :
+1. vérifie les vecteurs RFC 9807 avec la version C de `libopaque` ;
+2. vérifie que l'enregistrement et l'authentification standard sont cohérents entre les bindings disponibles ;
+3. teste les fonctions d'enregistrement et d'authentification à seuil avec 2-sur-3 ;
+4. vérifie que les deux côtés récupèrent le même `export_key` et qu'un mauvais code ne permet pas de le récupérer ;
+5. vérifie l'absence de fuite dans les logs et les buffers temporaires ;
+6. documente les écarts RFC, licences, dépendances et absence éventuelle d'audit.
+
+Aucun composant ne sera adopté pour KACHIMA avant réussite de ces tests et revue de sécurité indépendante.
