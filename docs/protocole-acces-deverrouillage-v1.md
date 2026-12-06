@@ -305,7 +305,7 @@ Le modèle ci-dessus est une hypothèse de flux à valider avec les fonctions ex
 
 ### 12.4. Résultats des bancs d'essai
 
-Le job CI complet `47627285551` a réussi sur les commits amont épinglés :
+Le job CI complet `47628081264` a réussi sur les commits amont épinglés :
 - compilation et tests de `liboprf`, y compris OPRF/TOPRF/DKG ;
 - compilation de `libopaque` ;
 - exécution explicite de `opaque-tv1`, avec succès sur le vecteur réel 1 de RFC 9807 ;
