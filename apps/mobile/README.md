@@ -15,9 +15,9 @@ Il accepte :
 
 Le service `src/services/shareMessage.ts` utilise `react-native-share` pour ouvrir la feuille de partage système avec le fichier image local et le lien du lecteur dans le même partage.
 
-Le service refuse les URI qui ne sont pas des fichiers locaux `file://`, les liens non HTTPS et les types MIME qui ne sont pas des images. Il ne journalise ni le chemin de la photo ni le lien.
+Le composant `src/containers/MessageReadyContainer.tsx` relie maintenant l'écran au service natif. Il n'active le partage que lorsque l'URI locale de la photo, son type MIME et l'URL HTTPS du lecteur sont tous fournis. Les erreurs sont présentées sans exposer les détails natifs ni les chemins de fichiers.
 
-**Limite actuelle :** le service est prêt mais le parcours amont ne fournit pas encore de photo préparée ni d’URL réelle au composant racine. Le bouton reste donc désactivé tant que ces deux valeurs ne sont pas disponibles. Le pipeline de préparation de l’image et le lecteur Web ne sont pas implémentés dans ce lot.
+**Limite actuelle :** le conteneur est raccordé à l'application, mais le parcours amont ne fournit pas encore de photo préparée ni d'URL réelle au composant racine. Le bouton reste donc désactivé. Le pipeline de préparation de l'image et le lecteur Web ne sont pas implémentés dans ce lot.
 
 ## Développement
 
