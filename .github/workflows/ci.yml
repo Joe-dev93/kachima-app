@@ -166,8 +166,8 @@ jobs:
           make -C security-lab/vendor/liboprf/src all
           make -C security-lab/vendor/liboprf/src test
 
-      - name: Tester STP-DKG avec trois serveurs et seuil deux
-        run: security-lab/vendor/liboprf/src/tests/stp-dkg 3 2
+      - name: Tester STP-DKG avec cinq serveurs et seuil deux
+        run: security-lab/vendor/liboprf/src/tests/stp-dkg 5 2
 
       - name: Installer liboprf
         run: |
