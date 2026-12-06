@@ -48,6 +48,19 @@ Le vecteur embarqué par libopaque contient notamment les mêmes valeurs d'entr�
 - Les tests amont ne sont pas un audit cryptographique indépendant.
 - Le test de compilation et les vecteurs ne valident pas encore l'intégration de 3hashTDH avec les exigences KACHIMA, le cycle de vie, la révocation ou l'anti-abus.
 
+## Mapping technique vers STP-DKG
+
+Le code amont fournit une voie pour supprimer le TP-DKG piloté par le client :
+
+- STP-DKG produit pour chaque serveur une paire de parts VSS. Dans `STP_DKG_PeerState`, `share[0]` est la part du secret DKG ; `share[1]` est la part de masquage VSS utilisée pour vérifier les engagements. Cette seconde part **n'est pas** le `zero` requis par 3hashTDH.
+- Le callback `keygen` de `opaque_CreateRegistrationResponse_core` doit fournir le scalaire de la part secrète `share[0]`.
+- Le paramètre `zero` de libopaque doit recevoir une part distincte d'un partage aléatoire du secret zéro, généré par `toprf_create_shares(0, n, t, ...)`. Cette valeur n'est pas un secret utilisateur ; le client peut générer puis distribuer ces parts, comme le fait l'exemple OPAQUE-Store.
+- `ssid_S` est un identifiant de sous-session commun à tous les serveurs pour chaque opération OPAQUE. L'exemple le lie au message d'inscription (`alpha`) ou à la requête d'authentification (`ke1`). Il ne faut pas réutiliser l'identifiant de la cérémonie DKG comme identifiant de session OPAQUE.
+
+**Architecture cible du laboratoire :** le client initie une cérémonie STP-DKG ; le STP relaie et diffuse les messages mais ne reçoit aucune part secrète ; chaque serveur conserve sa propre part `share[0]). Le client distribue également les parts du partage de zéro. Les serveurs utilisent ensuite ces deux éléments dans libopaque. Le client ne connaît jamais la clé OPRF complète.
+
+Cette correspondance est une lecture des API amont, pas encore un test d'intégration. Elle doit être confirmée par un test de bout en bout avec STP-DKG et libopaque avant adoption.
+
 ## Étape suivante
 
 Tester le STP-DKG de liboprf avec trois participants et seuil deux, sans tiers de confiance client ; fournir les parts au callback `keygen` de libopaque et rejouer le test OPAQUE 2-sur-3. Ensuite, tester l'enveloppement local d'une clé de contenu dont l'enveloppe est intégrée à la photo. Ne pas relier ce laboratoire à l'API KACHIMA ni aux données utilisateur avant validation.
