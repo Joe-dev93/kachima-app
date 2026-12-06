@@ -90,3 +90,33 @@ jobs:
       - name: Tester la primitive TOPRF isolée
         working-directory: security-lab/toprf
         run: go test -mod=readonly -v ./...
+
+  security-lab-dkg:
+    name: Banc d'essai DKG (Go)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Configurer Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.3'
+          cache: true
+          cache-dependency-path: security-lab/dkg/go.mod
+
+      - name: Résoudre les dépendances DKG
+        working-directory: security-lab/dkg
+        run: go mod tidy
+
+      - name: Tester la cérémonie DKG isolée
+        working-directory: security-lab/dkg
+        run: go test -v ./...
+
+      - name: Publier temporairement le verrou Go généré
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-lab-dkg-go-mod
+          path: |
+            security-lab/dkg/go.mod
+            security-lab/dkg/go.sum
