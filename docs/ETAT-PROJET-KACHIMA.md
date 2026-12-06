@@ -90,7 +90,7 @@ Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6
 - Les DTO et schémas actuels contiennent encore `accessCode` : ils sont incompatibles avec la règle de sécurité cible et doivent être corrigés de façon coordonnée après validation du protocole. Les routes ne doivent pas être activées avant ce correctif.
 - Ne pas brancher `MessageApiServices` ni `PostgresMessageRepository` aux routes avant que les preuves d'accès, grants, révocation, idempotence et anti-abus soient spécifiés et testés.
 
-## 7. Prochaine action exacte
+## 7. Sécurité et protocole — prochaine action du chantier
 
 **Lots terminés :** audit des ports applicatifs ; tests isolés TOPRF et DKG ; compilation et tests standards libopaque/liboprf ; vecteur réel 1 RFC 9807 ; test d'intégration OPAQUE à seuil 2-sur-3 avec PIN de quatre chiffres. Ces tests sont acquis et ne sont pas à refaire.
 
@@ -105,7 +105,38 @@ Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6
 **Prochaine tâche concrète :** construire un banc d'intégration isolé dans lequel les parts DKG sont détenues séparément par les serveurs et où aucun client ne joue le rôle de tiers de confiance pour générer la clé OPRF. Étudier d'abord le rôle de coordination et les hypothèses de confiance du STP ; puis connecter le scalaire de `share[0]` au callback `keygen` de `opaque_CreateRegistrationResponse_core`. La part auxiliaire `zero` de 3hashTDH doit être générée séparément, avec un index correspondant à celui de la part DKG ; elle ne doit pas être confondue avec `share[1]`, qui sert au contrôle VSS. Le même seuil devra être testé à l'inscription et à l'authentification, avec refus sous le seuil et sans reconstruction de la clé complète côté client. Le partage de zéro, le transport des messages et la génération/rotation des parts restent à spécifier et à auditer. Si trois nœuds avec seuil 2-sur-3 sont une exigence produit, il faudra retenir un DKG compatible plutôt que contourner la contrainte de cette bibliothèque. Aucun raccordement à l'API tant que ce banc, l'enveloppe locale et la persistance protégée ne sont pas validés.
 
 **Risque résiduel à traiter :** un PIN de quatre chiffres n'offre que 10 000 possibilités. La compromission d'un nombre suffisant de parts serveur et des enregistrements associés peut permettre une recherche hors ligne. Cette limite doit être explicitement intégrée au modèle de menace ; aucun secret utilisateur supplémentaire n'est ajouté au parcours.
-## 8. Journal de suivi récent
+## 8. Application mobile — état réel au 6 décembre 2026
+
+### PR et code présents sur les branches de travail
+
+- **PR [#4 — écran « Message secret prêt »](https://github.com/Joe-dev93/kachima-app/pull/4)** : ouverte, non fusionnée, non draft. Branche `feat/mobile-message-ready-screen`, commit de tête connu `e8afc6e72081987cd3bf0d7d3dfdca74aa5fc9cc`. Elle apporte le workspace Expo SDK 58, l'écran de confirmation, l'aperçu photo, le lien lecteur, le rappel de transmettre le code séparément et la note indiquant que le message ne sera pas enregistré. Les données réelles de photo et de lecteur restent à fournir.
+- **PR [#5 — partage natif photo + lien](https://github.com/Joe-dev93/kachima-app/pull/5)** : ouverte, en brouillon, non fusionnée. Branche `feat/mobile-native-share`, commit de tête connu `2f49907f0473ce352670f4cfa1c6752eae5cd4a2`. Sa base est la branche de la PR #4 : la PR #5 est donc empilée sur la PR #4.
+- La PR #5 ajoute `react-native-share`, son plugin Expo, le service `shareMessage` et le conteneur `MessageReadyContainer` utilisé par `App.tsx`. Le service contrôle l'URI locale, le MIME image et l'URL HTTPS ; le bouton reste désactivé si l'une de ces données manque.
+
+### Vérifications réellement effectuées
+
+- Après `git pull --ff-only origin feat/mobile-native-share`, l'environnement local a récupéré le commit `2f49907` sans conflit.
+- `npm run test --workspace=@kachima/mobile` : **5 tests réussis, 0 échec, 0 ignoré**.
+- `npm run typecheck --workspace=@kachima/mobile` : terminé sans erreur TypeScript.
+- Ces résultats valident les contrats et le raccordement logiciel du conteneur. Ils ne valident pas encore le partage natif sur un téléphone réel.
+
+### Dépendances et limites
+
+- Environnement déclaré dans le workspace mobile : Expo `58.1.1`, `@expo/fingerprint` `0.22.0`, `minimatch` `10.2.6`.
+- Décision de dépendances retenue après revue : conserver Expo et Fingerprint dans leurs versions actuelles ; ne pas imposer d'override vers minimatch 11, ne pas lancer `npm audit fix --force` et ne pas rétrograder Expo. La compatibilité d'un remplacement forcé n'est pas démontrée.
+- Le paquet `@kachima/steganography` ne contient pas encore le pipeline de préparation d'image fonctionnel ; la sélection d'image n'est pas raccordée à l'application.
+- Le lecteur Web n'est pas encore implémenté et ne fournit donc pas d'URL HTTPS réelle.
+- En conséquence, le partage natif n'est **pas encore opérationnel de bout en bout** : le bouton attend les données réelles. Un build natif Android/iOS et un essai sur appareil restent nécessaires après raccordement.
+
+### Prochaine action mobile prioritaire
+
+Développer le pipeline local de sélection et de préparation de la photo, après inspection des fichiers existants : sélectionner une image, vérifier son format et ses caractéristiques, créer une copie locale exploitable, puis transmettre son URI et son MIME au `MessageReadyContainer`. Ne pas prétendre que le paquet secret est déjà embarqué : l'intégration stéganographique viendra après la préparation de base, conformément aux décisions de sécurité. Le lecteur Web devra ensuite fournir son URL HTTPS réelle. Enfin, construire l'application native et vérifier le partage photo + lien sur Android et iOS.
+
+### Chantiers parallèles
+
+Le chantier sécurité décrit ci-dessous reste ouvert et conserve sa prochaine tâche DKG/TOPRF/OPAQUE. Le chantier mobile ne valide ni ne remplace les protocoles cryptographiques. Les deux suivis sont distincts ; la priorité immédiate de développement produit est le pipeline de photo, sans effacer le travail de sécurité déjà consigné.
+
+## 9. Journal de suivi récent
 
 | Date | Réalisation | Référence |
 |---|---|---|
@@ -126,5 +157,10 @@ Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6
 | 2026-12-06 | Sonde STP-DKG 5/2 : validation initiale acceptée, puis segfault du binaire amont au démarrage des pairs ; étape retirée des contrôles obligatoires, cause à isoler. | CI `47627926843`, `security-lab/libopaque/README.md` |
 | 2026-12-06 | CI complète redevenue verte ; tests OPAQUE-Store 2-sur-3 de référence, OPAQUE standard, vecteur RFC 9807 n°1, TOPRF, DKG 9/4 amont et PostgreSQL/API réussis. | CI `47628081264` |
 | 2026-12-06 | Harnais STP-DKG 5/2 fiabilisé : exécution sous `ulimit -s 1966000`, marqueur de succès et aucun cheater détecté ; correction CI fusionnée. Le test reste une simulation mono-processus, pas un déploiement multi-serveurs. | PR [#2](https://github.com/Joe-dev93/kachima-app/pull/2), CI PR `47628629695`, CI post-fusion `47629016994`, commit `fa778170` |
+| 2026-12-06 | PR #4 ouverte : premier écran mobile « Message secret prêt », sans pipeline image ni partage natif effectif. | [PR #4](https://github.com/Joe-dev93/kachima-app/pull/4), commit `e8afc6e` |
+| 2026-12-06 | PR #5 ouverte en brouillon, empilée sur la PR #4 : service de partage natif, plugin Expo, conteneur raccordé à `App.tsx`, contrôles URI locale/MIME/HTTPS et gestion d'erreurs. | [PR #5](https://github.com/Joe-dev93/kachima-app/pull/5), commit `2f49907` |
+| 2026-12-06 | Tests mobiles exécutés localement après synchronisation de la branche PR #5 : 5/5 réussis ; typecheck TypeScript réussi. Le partage réel sur appareil n'est pas encore vérifié. | `npm run test --workspace=@kachima/mobile`, `npm run typecheck --workspace=@kachima/mobile` |
+| 2026-12-06 | Décision dépendances mobile : conserver Expo 58.1.1, Fingerprint 0.22.0 et minimatch 10.2.6 ; aucun override forcé vers minimatch 11 et aucun `npm audit fix --force`. | Vérification locale `npm ls minimatch @expo/fingerprint expo --all` |
+
 
 À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
