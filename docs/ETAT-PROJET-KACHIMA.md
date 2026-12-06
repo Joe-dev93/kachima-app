@@ -100,9 +100,9 @@ Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6
 
 **Limite importante :** le test de référence utilise TP-DKG piloté par le client. Il valide le flux OPAQUE/export_key, mais ne valide pas encore le modèle de génération des parts retenu pour la production. Le blob utilisé est un artefact de test stocké par OPAQUE-Store ; KACHIMA doit placer l'enveloppe de la clé de contenu dans la photo.
 
-**Lot en cours :** remplacer le tiers de confiance client par un DKG distribué côté serveurs, puis tester l'enveloppe locale de la clé de contenu dans le paquet photo.
+**Lot en cours :** remplacer le tiers de confiance client par un DKG distribué côté serveurs. Le STP-DKG impose au minimum cinq participants pour deux parts requises ; la topologie produit reste à confirmer ou à remplacer par un DKG 2-sur-3.
 
-**Prochaine tâche concrète :** évaluer et tester STP-DKG de liboprf avec trois participants et seuil deux ; utiliser les parts obtenues dans le callback `keygen` de libopaque ; rejouer l'inscription et l'authentification 2-sur-3. Aucun raccordement à l'API tant que la génération distribuée, l'enveloppe locale et la persistance protégée ne sont pas validées.
+**Prochaine tâche concrète :** tester STP-DKG avec cinq participants et deux parts requises (minimum valide selon ses contraintes `n >= 2*t+1`, `t >= 2`), puis intégrer ses parts au callback `keygen` de libopaque et rejouer OPAQUE en 2-sur-5. Si le produit exige 2-sur-3, évaluer un autre DKG plutôt que de contourner cette contrainte. Aucun raccordement à l'API tant que la génération distribuée, l'enveloppe locale et la persistance protégée ne sont pas validées.
 
 **Risque résiduel à traiter :** un PIN de quatre chiffres n'offre que 10 000 possibilités. La compromission d'un nombre suffisant de parts serveur et des enregistrements associés peut permettre une recherche hors ligne. Cette limite doit être explicitement intégrée au modèle de menace ; aucun secret utilisateur supplémentaire n'est ajouté au parcours.
 ## 8. Journal de suivi récent
