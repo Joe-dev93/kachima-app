@@ -4,6 +4,8 @@
 **Base technique :** API Node.js/Fastify, contrats JSON sur HTTPS.  
 **Périmètre :** enregistrement, autorisation de lecture et révocation. Le protocole cryptographique reste séparé.
 
+> **Addendum sécurité — 6 décembre 2026 (prioritaire sur les exemples historiques ci-dessous).** Le code brut à quatre chiffres ne doit être envoyé ni à la création ni à l'autorisation. Les champs `accessCode` présents dans les exemples et DTO V1 sont des placeholders historiques incompatibles avec l'exigence actuelle ; ils ne constituent pas un contrat autorisé pour le futur lecteur. Les routes métier ne doivent pas être activées tant que le protocole d'accès n'a pas été validé et que les DTO, schémas, OpenAPI et tests n'ont pas été révisés ensemble. Le client doit prouver la connaissance du code par un protocole cryptographique sans le révéler. Voir [Spécification de sécurité — accès et déverrouillage](protocole-acces-deverrouillage-v1.md). Aucun second secret long ne doit être ajouté au parcours utilisateur.
+
 ## 1. Principes communs
 
 - Préfixe de version : `/v1`.
