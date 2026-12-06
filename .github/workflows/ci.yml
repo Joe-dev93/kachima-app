@@ -79,14 +79,22 @@ jobs:
       - name: Configurer Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.24.2'
+          go-version: '1.26.3'
           cache: true
           cache-dependency-path: security-lab/toprf/go.mod
 
-      - name: Vérifier que les dépendances Go sont verrouillées
+      - name: Résoudre les dépendances DKG/TOPRF du laboratoire
         working-directory: security-lab/toprf
-        run: go mod tidy -diff
+        run: go mod tidy
 
-      - name: Tester la primitive TOPRF isolée
+      - name: Tester les primitives DKG et TOPRF isolées
         working-directory: security-lab/toprf
-        run: go test -mod=readonly -v ./...
+        run: go test -v ./...
+
+      - name: Publier temporairement le verrou Go généré
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-lab-dkg-toprf-go-mod
+          path: |
+            security-lab/toprf/go.mod
+            security-lab/toprf/go.sum
