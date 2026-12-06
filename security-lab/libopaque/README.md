@@ -20,7 +20,13 @@ La bibliothèque `libopaque` contient des fonctions C de seuil pour l'enregistre
 
 ## Résultat CI du 6 décembre 2026
 
-Le run `47625897633` a réussi pour les deux dépôts épinglés : compilation et tests liboprf, compilation libopaque, exécution de `opaque-tv1`, tests OPAQUE standards et Munit. Le test de seuil 3hashTDH reste à écrire ; ne pas confondre ce succès de build avec une validation de l'extension seuil.
+Le run `47627285551` a réussi : compilation et tests liboprf, compilation libopaque, exécution de `opaque-tv1`, tests OPAQUE standards/Munit, build OPAQUE-Store et test d'intégration 2-sur-3 avec PIN de quatre chiffres. Le test KACHIMA a vérifié deux serveurs suffisants, un serveur insuffisant, refus du mauvais PIN, réussite après une tentative erronée et absence du PIN de test dans les journaux.
+
+## Portée et limites du test de seuil
+
+Le test utilise le client et le serveur de référence OPAQUE-Store épinglés dans la CI. Le client pilote le TP-DKG et joue donc le rôle de tiers de confiance pendant la génération des parts. Cette architecture est uniquement un banc de validation ; elle n'est pas acceptée pour la production KACHIMA. Le test vérifie l'usage de l'`export_key` sur un blob de démonstration conservé par OPAQUE-Store ; KACHIMA devra envelopper localement une clé de contenu et placer cette enveloppe dans la photo, sans stocker le blob sur le serveur.
+
+Un PIN de quatre chiffres reste faible : si le nombre de parts serveur requis et les enregistrements associés sont compromis, une recherche hors ligne peut redevenir possible. Le modèle de menace doit expliciter ce risque. La prochaine étape est d'évaluer un DKG distribué côté serveurs (STP-DKG), puis de l'intégrer au callback `keygen` de libopaque.
 
 ## Contrôles effectués par la CI
 
@@ -42,15 +48,6 @@ Le vecteur embarqué par libopaque contient notamment les mêmes valeurs d'entr�
 - Les tests amont ne sont pas un audit cryptographique indépendant.
 - Le test de compilation et les vecteurs ne valident pas encore l'intégration de 3hashTDH avec les exigences KACHIMA, le cycle de vie, la révocation ou l'anti-abus.
 
-## Étape suivante après réussite du build
+## Étape suivante
 
-Écrire un test C dédié au flux OPAQUE à seuil 2-sur-3 :
-- inscription sur trois participants ;
-- combinaison des réponses d'inscription ;
-- authentification avec deux participants disponibles ;
-- récupération du même `export_key` côté client ;
-- échec avec un mauvais code ;
-- vérification qu'une seule part ne suffit pas ;
-- aucun secret brut dans les journaux.
-
-Ne pas relier ce laboratoire à l'API KACHIMA ni aux données utilisateur.
+Tester le STP-DKG de liboprf avec trois participants et seuil deux, sans tiers de confiance client ; fournir les parts au callback `keygen` de libopaque et rejouer le test OPAQUE 2-sur-3. Ensuite, tester l'enveloppement local d'une clé de contenu dont l'enveloppe est intégrée à la photo. Ne pas relier ce laboratoire à l'API KACHIMA ni aux données utilisateur avant validation.
