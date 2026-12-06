@@ -10,6 +10,7 @@ Ce dossier regroupe les spécifications fonctionnelles, l'architecture, les déc
 - [Inventaire des ports applicatifs V1](ports-applicatifs-v1.md) — dépendances réutilisables, ports déjà présents et interfaces reportées car liées aux protocoles de sécurité.
 - [Banc d'essai TOPRF](../security-lab/toprf/README.md) — tests isolés de la primitive OPRF à seuil 2-sur-3.
 - [Banc d'essai DKG](../security-lab/dkg/README.md) — test isolé d'une cérémonie distribuée 2-sur-3 ; participants simulés en mémoire.
+- [Évaluation libopaque/liboprf](../security-lab/libopaque/README.md) — build et tests standards amont ; le flux OPAQUE à seuil reste à valider.
 
 - [Architecture fonctionnelle V1](architecture-fonctionnelle-v1.md) — parcours expéditeur/destinataire, rôle des composants, flux de données, règles retenues et points de sécurité à résoudre.
 - [Architecture technique V1](architecture-technique-v1.md) — applications, stockage, bibliothèques partagées et ordre de réalisation.
