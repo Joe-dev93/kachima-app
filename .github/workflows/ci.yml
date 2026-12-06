@@ -156,8 +156,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential pkgconf libsodium-dev python3-dev
 
-      - name: Préparer le chemin de la bibliothèque libsodium
-        run: sudo ln -sf /usr/lib/x86_64-linux-gnu/libsodium.a /usr/lib/libsodium.a
+      - name: Préparer les bibliothèques statiques du runner
+        run: |
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libsodium.a /usr/lib/libsodium.a
+          sudo ln -sf "$(gcc -print-libgcc-file-name)" /usr/lib/libgcc.a
 
       - name: Compiler et tester liboprf
         run: |
@@ -195,7 +197,7 @@ jobs:
       - name: Adapter uniquement le mode de liaison au runner Linux
         working-directory: security-lab/vendor/opaque-store/server
         run: |
-          python -c "from pathlib import Path; p=Path('build.zig'); s=p.read_text(); old='.linkage = .static,'; assert old in s; s=s.replace(old, '.linkage = .dynamic,'); missing='    exe.addCSourceFile(.{ .file = b.path(\"cc-runtime/cc-runtime.c\"), .flags = &[_][]const u8{\"-Wall\"} });\\n'; assert missing in s; s=s.replace(missing, ''); old2='    //exe.linkLibC();'; assert old2 in s; p.write_text(s.replace(old2, '    exe.linkSystemLibrary(\"gcc\");'))"
+          python -c "from pathlib import Path; p=Path('build.zig'); s=p.read_text(); old='.linkage = .static,'; assert old in s; s=s.replace(old, '.linkage = .dynamic,'); missing='    exe.addCSourceFile(.{ .file = b.path(\"cc-runtime/cc-runtime.c\"), .flags = &[_][]const u8{\"-Wall\"} });\\n'; assert missing in s; s=s.replace(missing, ''); old2='    //exe.linkLibC();'; assert old2 in s; p.write_text(s.replace(old2, '    exe.addObjectFile(.{ .cwd_relative = \"/usr/lib/libgcc.a\" });'))"
 
       - name: Compiler le serveur de référence OPAQUE-Store
         working-directory: security-lab/vendor/opaque-store/server
