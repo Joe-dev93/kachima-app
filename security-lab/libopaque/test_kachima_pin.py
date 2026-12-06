@@ -23,6 +23,7 @@ WRAPPED_CONTENT_KEY = b"kachima-wrapped-content-key-test"
 
 def load_client_config():
     client.config = client.processcfg(getcfg("opaque-store", str(TEST_ROOT)))
+    client.config["verbose"] = False
     for server in client.config["servers"].values():
         server["ssl_cert"] = str(TEST_ROOT / server["ssl_cert"])
         server["ltsigkey"] = str(TEST_ROOT / server["ltsigkey"])
@@ -36,7 +37,7 @@ def start_servers():
     for index in range(3):
         server_dir = TEST_ROOT / "servers" / str(index)
         shutil.rmtree(server_dir / "data", ignore_errors=True)
-        log = open(server_dir / "kachima-smoke.log", "w", encoding="utf-8")
+        log = open(server_dir / "kachima-smoke.log", "w+", encoding="utf-8")
         logs.append(log)
         process = subprocess.Popen(
             [str(SERVER_BINARY)],
@@ -46,7 +47,7 @@ def start_servers():
         )
         processes.append(process)
 
-    time.sleep(1.0)
+    time.sleep(1.5)
     failed = [(i, p.returncode) for i, p in enumerate(processes) if p.poll() is not None]
     if failed:
         for log in logs:
@@ -129,6 +130,10 @@ def main():
                 process.wait(timeout=5)
         for log in logs:
             log.flush()
+            log.seek(0)
+            output = log.read()
+            if PIN in output or WRONG_PIN in output:
+                raise AssertionError("test PIN appeared in an OPAQUE-Store server log")
             log.close()
         for index in range(3):
             shutil.rmtree(TEST_ROOT / "servers" / str(index) / "data", ignore_errors=True)
