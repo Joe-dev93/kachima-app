@@ -112,3 +112,54 @@ jobs:
       - name: Tester la cérémonie DKG isolée
         working-directory: security-lab/dkg
         run: go test -mod=readonly -v ./...
+
+  security-lab-libopaque:
+    name: Revue de build libopaque/liboprf (C)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer KACHIMA
+        uses: actions/checkout@v4
+
+      - name: Récupérer liboprf épinglé
+        uses: actions/checkout@v4
+        with:
+          repository: stef/liboprf
+          ref: f925b87759d06ac97abc5b926fe0e7d0668a05ce
+          path: security-lab/vendor/liboprf
+
+      - name: Récupérer libopaque épinglé
+        uses: actions/checkout@v4
+        with:
+          repository: stef/libopaque
+          ref: 6e9ac92f9a2289679e04b0b0c5fdc307bb3de54e
+          path: security-lab/vendor/libopaque
+
+      - name: Installer les dépendances système
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkgconf libsodium-dev
+
+      - name: Compiler et tester liboprf
+        run: |
+          make -C security-lab/vendor/liboprf/src all
+          make -C security-lab/vendor/liboprf/src test
+
+      - name: Installer liboprf pour libopaque
+        run: |
+          sudo make -C security-lab/vendor/liboprf/src install PREFIX=/usr/local
+          sudo ldconfig
+
+      - name: Compiler les tests libopaque
+        run: |
+          make -C security-lab/vendor/libopaque/src OPRFHOME="$GITHUB_WORKSPACE/security-lab/vendor/liboprf/src" tests
+
+      - name: Vérifier explicitement le vecteur RFC 9807
+        run: |
+          LD_LIBRARY_PATH=/usr/local/lib:$GITHUB_WORKSPACE/security-lab/vendor/libopaque/src \
+            security-lab/vendor/libopaque/src/tests/opaque-tv1
+
+      - name: Tester les échanges OPAQUE standards
+        run: |
+          cd security-lab/vendor/libopaque/src
+          LD_LIBRARY_PATH=/usr/local/lib:. ./tests/opaque-test
+          LD_LIBRARY_PATH=/usr/local/lib:. ./tests/opaque-munit --fatal-failures
