@@ -3,7 +3,7 @@
 **Dernière vérification :** 6 décembre 2026  
 **Branche :** `main`  
 **Dernier commit de code de l'API :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
-**Dernier commit du banc d'essai sécurité :** `48645ec7d2787b74e570918159deca89a32cdec0` — laboratoires TOPRF et DKG séparés, dépendances verrouillées et CI.  
+**Dernier commit du banc d'essai sécurité :** `612f1444a93d32b4079e93a758497d9d57e021c8` — build amont libopaque/liboprf, tests RFC 9807 et laboratoires TOPRF/DKG.  
 **Commit de l'inventaire des ports :** `e877aab9c3cec67985dcc52416be1ec27a6cf3c1` — audit et classification des dépendances applicatives.  
 **CI du commit de code :** [47521782818](https://github.com/Joe-dev93/kachima-app/actions/runs/47521782818) — réussite complète : tests métier, PostgreSQL, API, OpenAPI, build et TypeScript. La première compilation avait détecté une incompatibilité de type sur `process.exitCode`, corrigée avant cette exécution verte (`cf7f85f`, `d212473`). Le lot documentaire actuel n'a pas modifié le code.
 
@@ -92,15 +92,15 @@ Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6
 
 ## 7. Prochaine action exacte
 
-**Lots terminés :** inventaire des ports applicatifs ; test isolé de la primitive TOPRF ; test isolé de la cérémonie DKG 2-sur-3. Ces lots ne sont pas à refaire.
+**Lots terminés :** inventaire des ports applicatifs ; tests isolés TOPRF et DKG ; compilation de `libopaque`/`liboprf` ; tests OPAQUE standards et exécution explicite du vecteur réel 1 RFC 9807. Ces lots ne sont pas à refaire.
 
-**CI complète :** [run 47625482429](https://github.com/Joe-dev93/kachima-app/actions/runs/47625482429) — réussite sur TypeScript, PostgreSQL, TOPRF et DKG, avec dépendances Go verrouillées.
+**CI complète :** [run 47625897633](https://github.com/Joe-dev93/kachima-app/actions/runs/47625897633) — réussite sur TypeScript, PostgreSQL, TOPRF, DKG et build C libopaque/liboprf.
 
-**Constat technique :** les versions examinées de `bytemare/dkg` (Go 1.26.3 / `ecc` v0.10.0) et `bytemare/voprf` (Go 1.24.2 / `ecc` v0.9.0) ne peuvent pas être réunies directement. Elles restent dans deux laboratoires indépendants.
+**Constat technique :** les versions Go `bytemare/dkg` et `bytemare/voprf` restent incompatibles et sont conservées dans des laboratoires séparés. La piste C `libopaque`/`liboprf` compile et ses tests standards passent ; les fonctions C de seuil sont disponibles mais leur flux 2-sur-3 n'a pas encore été testé.
 
-**Lot en cours :** évaluer la piste intégrée `stef/libopaque` + `stef/liboprf` + `stef/opaque-store`. Elle offre des fonctions OPAQUE à seuil et des bindings C/JS/WASM/Go, mais le README vise le draft CFRG et non explicitement RFC 9807 ; les wrappers seuil, licences, maintenance et audit sont à vérifier.
+**Lot en cours :** valider le flux OPAQUE à seuil 3hashTDH avec deux participants sur trois et la récupération de l'`export_key`.
 
-**Prochaine tâche concrète :** créer un banc d'interopérabilité avec les vecteurs RFC 9807, puis tester enregistrement, authentification 2-sur-3 et égalité de l'`export_key`. Aucun composant ne sera adopté ni raccordé à l'API KACHIMA avant ces vérifications.
+**Prochaine tâche concrète :** écrire et exécuter un test C d'inscription puis d'authentification à seuil 2-sur-3, mauvais code, disponibilité d'un seul participant, et égalité de l'`export_key`. Utiliser un partage de clé centralisé uniquement pour ce premier test de flux ; raccorder ensuite le DKG déjà testé. Aucune intégration à l'API KACHIMA avant revue de sécurité.
 
 ## 8. Journal de suivi récent
 
@@ -118,5 +118,6 @@ Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6
 | 2026-12-06 | Banc d'essai TOPRF 2-sur-3, 3-sur-3 et 1-sur-3 ; dépendances Go verrouillées. | `security-lab/toprf/` |
 | 2026-12-06 | Banc d'essai DKG 2-sur-3 ; parts cohérentes et registre public validé ; laboratoires séparés après incompatibilité `ecc` ; CI complète réussie. | `security-lab/dkg/`, CI `47625482429` |
 | 2026-12-06 | Identification de la piste intégrée libopaque/liboprf/opaque-store ; revue RFC 9807, wrappers, maintenance, licences et audit à effectuer. | `docs/protocole-acces-deverrouillage-v1.md` |
+| 2026-12-06 | Build et tests amont liboprf/libopaque ; vecteur réel 1 RFC 9807, OPAQUE standard et Munit réussis ; flux à seuil non encore testé. | CI `47625897633`, commits amont épinglés dans `security-lab/libopaque/README.md` |
 
 À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
