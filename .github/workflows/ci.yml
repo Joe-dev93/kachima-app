@@ -195,7 +195,7 @@ jobs:
       - name: Adapter uniquement le mode de liaison au runner Linux
         working-directory: security-lab/vendor/opaque-store/server
         run: |
-          python -c "from pathlib import Path; p=Path('build.zig'); s=p.read_text(); old='.linkage = .static,'; assert old in s; s=s.replace(old, '.linkage = .dynamic,'); missing='    exe.addCSourceFile(.{ .file = b.path(\"cc-runtime/cc-runtime.c\"), .flags = &[_][]const u8{\"-Wall\"} });\\n'; assert missing in s; p.write_text(s.replace(missing, ''))"
+          python -c "from pathlib import Path; p=Path('build.zig'); s=p.read_text(); old='.linkage = .static,'; assert old in s; s=s.replace(old, '.linkage = .dynamic,'); missing='    exe.addCSourceFile(.{ .file = b.path(\"cc-runtime/cc-runtime.c\"), .flags = &[_][]const u8{\"-Wall\"} });\\n'; assert missing in s; s=s.replace(missing, ''); old2='    //exe.linkLibC();'; assert old2 in s; p.write_text(s.replace(old2, '    exe.linkSystemLibrary(\"gcc\");'))"
 
       - name: Compiler le serveur de référence OPAQUE-Store
         working-directory: security-lab/vendor/opaque-store/server
