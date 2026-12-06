@@ -320,25 +320,15 @@ Ce test valide un flux d'intégration de référence et l'usage de l'`export_key
 ### 12.5. Limites de sécurité qui restent à résoudre
 
 1. **Dépendance au tiers de confiance DKG :** remplacer le TP-DKG piloté par le client par une génération distribuée côté serveurs, sans qu'un participant unique connaisse la clé OPRF complète. Étudier le STP-DKG de liboprf et ses hypothèses de confiance.
-2. **Faible entropie du PIN :** quatre chiffres ne représentent que 10 000 possibilités. Le PAKE et le seuil empêchent qu'une photo seule fournisse un vérificateur hors ligne ; toutefois, la compromission du nombre de parts suffisant, avec les enregistrements associés, peut rendre une attaque par dictionnaire hors ligne possible. Cette limite doit être intégrée au modèle de menace et aux exigences d'exploitation.
+2. **Faible entropie du PIN :** quatre chiffres ne représentent que 10 000 possibilités. Le PAKE et le seuil empêchent qu'une photo seule fournisse un vérificateur hors ligne ; toutefois, la compromission du nombre de parts suffisant, avec les enregistrements associés, peut rendre une attaque par dictionnaire hors ligne possible. Cette limite doit être intégrée au modèle de menace et aux exigences d'exploitation. Si l'attaquant possède à la fois la photo et le code communiqué séparément, les tentatives en ligne doivent être contenues par une limitation distribuée, atomique et résistante au contournement.
 3. **Enveloppe locale KACHIMA :** démontrer que l'expéditeur et le destinataire obtiennent le même `export_key`, dérivent localement une clé d'enveloppement avec un contexte lié à la référence du message, et peuvent envelopper/désenvelopper une clé de contenu aléatoire dans la photo. Aucun blob de contenu ne doit être stocké sur le serveur.
 4. **Persistance serveur :** spécifier le stockage protégé des enregistrements OPAQUE, des parts OPRF et des parts auxiliaires ; définir chiffrement au repos, séparation des clés, rotation, révocation, expiration et purge.
 5. **Interopérabilité complète :** vérifier les six vecteurs réels et les trois vecteurs factices de RFC 9807, les bindings nécessaires au Web Reader et au mobile, et les fonctions de seuil avec tests négatifs.
-6. **Audit et licence :** vérifier la maintenance, les licences de chaque composant et obtenir une revue de sécurité indépendante avant toute adoption.
+6. **Anti-abus en ligne :** définir des quotas et blocages distribués, résistants aux changements de session et aux demandes concurrentes, sans exposer les compteurs dans les réponses.
+7. **Audit et licence :** vérifier la maintenance, les licences de chaque composant et obtenir une revue de sécurité indépendante avant toute adoption.
 
 ### 12.6. Prochaine tâche concrète
 
 Construire le banc de génération de parts sans tiers de confiance client : évaluer et tester le STP-DKG de liboprf avec trois participants, seuil deux, puis fournir les parts au callback `keygen` de libopaque. Tester ensuite l'inscription et l'authentification 2-sur-3 avec cette génération distribuée.
 
 Après cela seulement, réaliser le test d'enveloppe locale de la clé de contenu dans le paquet photo. Ne pas brancher ces composants sur l'API KACHIMA avant validation de ces deux lots et de la persistance protégée.
-### 12.5. Prochaine tâche concrète
-
-Créer un test C séparé du flux OPAQUE à seuil 2-sur-3, en s'appuyant sur les fonctions déjà présentes :
-1. produire trois parts de clé OPRF et trois parts d'un partage de zéro pour le laboratoire ;
-2. exécuter `opaque_CreateRegistrationResponse_core` sur chaque participant et combiner les réponses avec `opaque_CombineRegistrationResponses` ;
-3. finaliser l'inscription côté client et conserver localement l'`export_key` ;
-4. exécuter l'authentification côté serveur avec deux participants disponibles, combiner les réponses avec `opaque_CombineCredentialResponses` et récupérer l'`export_key` côté client via `opaque_RecoverCredentials_extBeta` ;
-5. vérifier l'égalité des `export_key` après enregistrement et authentification, le refus avec un mauvais code et l'échec avec moins de deux parts ;
-6. vérifier que le serveur ne reçoit jamais le code brut, la photo, le message ou la clé de contenu.
-
-Le partage de clé centralisé peut être utilisé uniquement pour ce premier test de flux ; le DKG indépendant déjà testé sera ensuite raccordé. Aucun composant ne sera adopté pour KACHIMA avant réussite des tests, revue du modèle de menace et revue de sécurité indépendante.
