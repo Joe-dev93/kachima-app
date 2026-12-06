@@ -283,7 +283,7 @@ Une piste plus intégrée a été identifiée après la première incompatibilit
 
 ### 12.2. Réserves bloquantes
 
-1. Le README de `libopaque` se réfère au draft CFRG d'OPAQUE, pas explicitement à la RFC 9807 publiée en juillet 2025. La compatibilité avec la RFC finale n'est donc pas acquise. Il faut exécuter les vecteurs RFC 9807 et des tests d'interopérabilité.
+1. Le README de `libopaque` se réfère au draft CFRG d'OPAQUE, pas explicitement à la RFC 9807 publiée en juillet 2025. Le vecteur embarqué testé contient les valeurs du vecteur réel 1 de la RFC 9807 et son exécution passe ; cela confirme ce vecteur, mais pas les six vecteurs réels, les trois vecteurs factices ni toute la conformité.
 2. Le dernier commit repéré de `libopaque` date du 24 juin 2025. L'activité, les correctifs, les dépendances et la maintenance doivent être évalués.
 3. La bibliothèque C principale est LGPL-3.0-or-later ; le paquet npm JavaScript annonce GPL-3.0. Il faut vérifier les licences de chaque composant et l'impact sur la distribution KACHIMA avant toute adoption.
 4. Les fonctions C de seuil ne sont pas toutes exposées dans les wrappers Go/JavaScript actuels. Une couche native/FFI ou des wrappers dédiés seraient nécessaires, avec gestion stricte des buffers secrets et de leur effacement.
@@ -303,14 +303,24 @@ Le modèle fonctionnel à tester reste :
 
 Le modèle ci-dessus est une hypothèse de flux à valider avec les fonctions exactes de la RFC 9807 et le mode seuil ; il ne constitue pas encore le protocole final.
 
-### 12.4. Prochaine tâche concrète
+### 12.4. Résultat du premier banc de build
 
-Créer un banc d'interopérabilité séparé qui :
-1. vérifie les vecteurs RFC 9807 avec la version C de `libopaque` ;
-2. vérifie que l'enregistrement et l'authentification standard sont cohérents entre les bindings disponibles ;
-3. teste les fonctions d'enregistrement et d'authentification à seuil avec 2-sur-3 ;
-4. vérifie que les deux côtés récupèrent le même `export_key` et qu'un mauvais code ne permet pas de le récupérer ;
-5. vérifie l'absence de fuite dans les logs et les buffers temporaires ;
-6. documente les écarts RFC, licences, dépendances et absence éventuelle d'audit.
+Le job CI `47625897633` a réussi sur les commits amont épinglés :
+- compilation et tests de `liboprf`, y compris ses tests OPRF/TOPRF/DKG ;
+- compilation de `libopaque` ;
+- exécution explicite de `opaque-tv1`, qui vérifie le vecteur réel 1 ;
+- tests OPAQUE standards et Munit.
 
-Aucun composant ne sera adopté pour KACHIMA avant réussite de ces tests et revue de sécurité indépendante.
+Ce résultat valide le build et les tests standards de ces versions. **Il ne valide pas encore le flux OPAQUE à seuil 3hashTDH** : les fonctions de seuil présentes dans le C API n'ont pas encore été appelées dans un test d'intégration KACHIMA.
+
+### 12.5. Prochaine tâche concrète
+
+Créer un test C séparé du flux OPAQUE à seuil 2-sur-3, en s'appuyant sur les fonctions déjà présentes :
+1. produire trois parts de clé OPRF et trois parts d'un partage de zéro pour le laboratoire ;
+2. exécuter `opaque_CreateRegistrationResponse_core` sur chaque participant et combiner les réponses avec `opaque_CombineRegistrationResponses` ;
+3. finaliser l'inscription côté client et conserver localement l'`export_key` ;
+4. exécuter l'authentification côté serveur avec deux participants disponibles, combiner les réponses avec `opaque_CombineCredentialResponses` et récupérer l'`export_key` côté client via `opaque_RecoverCredentials_extBeta` ;
+5. vérifier l'égalité des `export_key` après enregistrement et authentification, le refus avec un mauvais code et l'échec avec moins de deux parts ;
+6. vérifier que le serveur ne reçoit jamais le code brut, la photo, le message ou la clé de contenu.
+
+Le partage de clé centralisé peut être utilisé uniquement pour ce premier test de flux ; le DKG indépendant déjà testé sera ensuite raccordé. Aucun composant ne sera adopté pour KACHIMA avant réussite des tests, revue du modèle de menace et revue de sécurité indépendante.
