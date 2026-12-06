@@ -134,10 +134,27 @@ jobs:
           ref: 6e9ac92f9a2289679e04b0b0c5fdc307bb3de54e
           path: security-lab/vendor/libopaque
 
+      - name: Récupérer OPAQUE-Store épinglé
+        uses: actions/checkout@v4
+        with:
+          repository: stef/opaque-store
+          ref: e624aa448f58a1e0bce614fb633c365bc428b594
+          path: security-lab/vendor/opaque-store
+
+      - name: Configurer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Configurer Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.14.0
+
       - name: Installer les dépendances système
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkgconf libsodium-dev
+          sudo apt-get install -y build-essential pkgconf libsodium-dev python3-dev
 
       - name: Compiler et tester liboprf
         run: |
@@ -146,7 +163,13 @@ jobs:
 
       - name: Installer liboprf pour libopaque
         run: |
-          sudo make -C security-lab/vendor/liboprf/src install PREFIX=/usr/local
+          sudo make -C security-lab/vendor/liboprf/src install PREFIX=/usr
+          sudo ldconfig
+
+      - name: Compiler et installer libopaque
+        run: |
+          make -C security-lab/vendor/libopaque/src OPRFHOME="$GITHUB_WORKSPACE/security-lab/vendor/liboprf/src" all
+          sudo make -C security-lab/vendor/libopaque/src install PREFIX=/usr
           sudo ldconfig
 
       - name: Compiler les tests libopaque
@@ -155,11 +178,32 @@ jobs:
 
       - name: Vérifier explicitement le vecteur RFC 9807
         run: |
-          LD_LIBRARY_PATH=/usr/local/lib:$GITHUB_WORKSPACE/security-lab/vendor/libopaque/src \
+          LD_LIBRARY_PATH=/usr/lib:$GITHUB_WORKSPACE/security-lab/vendor/libopaque/src \
             security-lab/vendor/libopaque/src/tests/opaque-tv1
 
       - name: Tester les échanges OPAQUE standards
         run: |
           cd security-lab/vendor/libopaque/src
-          LD_LIBRARY_PATH=/usr/local/lib:. ./tests/opaque-test
-          LD_LIBRARY_PATH=/usr/local/lib:. ./tests/opaque-munit --fatal-failures
+          LD_LIBRARY_PATH=/usr/lib:. ./tests/opaque-test
+          LD_LIBRARY_PATH=/usr/lib:. ./tests/opaque-munit --fatal-failures
+
+      - name: Installer les bindings Python locaux
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install \
+            ./security-lab/vendor/liboprf/python \
+            ./security-lab/vendor/libopaque/python \
+            ./security-lab/vendor/opaque-store/client
+
+      - name: Compiler le serveur de référence OPAQUE-Store
+        working-directory: security-lab/vendor/opaque-store/server
+        run: zig build
+
+      - name: Exécuter les tests de référence OPAQUE-Store
+        working-directory: security-lab/vendor/opaque-store
+        run: python -m unittest discover -s test -v
+
+      - name: Vérifier le PIN KACHIMA à quatre chiffres avec seuil 2-sur-3
+        env:
+          OPAQUE_STORE_ROOT: ${{ github.workspace }}/security-lab/vendor/opaque-store
+        run: python security-lab/libopaque/test_kachima_pin.py
