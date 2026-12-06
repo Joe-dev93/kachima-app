@@ -94,7 +94,7 @@ func evaluateDKGShares(t *testing.T, selected []*keys.KeyShare, blindedInput []b
 		)
 	}
 
-	return oprf.ThresholdCombine(evaluations).Encode()
+	return client.Finalize(oprf.ThresholdCombine(evaluations))
 }
 
 func TestDKGTwoOfThreeSharesProduceTheSameThresholdOPRFOutput(t *testing.T) {
