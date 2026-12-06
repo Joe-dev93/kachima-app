@@ -2,7 +2,8 @@
 
 **Dernière vérification :** 6 décembre 2026  
 **Branche :** `main`  
-**Dernier commit de code :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
+**Dernier commit de code de l'API :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
+**Dernier commit du banc d'essai sécurité :** `f36e93b519e4e9a5d598d26e67afe5aec5558574` — TOPRF 2-sur-3, dépendances Go verrouillées et CI.  
 **Commit de l'inventaire des ports :** `e877aab9c3cec67985dcc52416be1ec27a6cf3c1` — audit et classification des dépendances applicatives.  
 **CI du commit de code :** [47521782818](https://github.com/Joe-dev93/kachima-app/actions/runs/47521782818) — réussite complète : tests métier, PostgreSQL, API, OpenAPI, build et TypeScript. La première compilation avait détecté une incompatibilité de type sur `process.exitCode`, corrigée avant cette exécution verte (`cf7f85f`, `d212473`). Le lot documentaire actuel n'a pas modifié le code.
 
@@ -41,6 +42,7 @@ Ce document est le point de reprise opérationnel. Il prévaut sur les anciens r
 - `MessageRepository` limité aux métadonnées non secrètes.
 - `InMemoryMessageRepository` pour tests et développement local.
 - `MessageLifecycleService` intermédiaire : horodatage de création produit par l'horloge serveur injectée ; aucune vérification de secret ou gestion de grant n'est improvisée.
+- Banc cryptographique isolé `security-lab/toprf` : tests des évaluations TOPRF avec 2 parts sur 3, 3 parts sur 3 et une seule part insuffisante. Ce laboratoire ne constitue pas encore une intégration OPAQUE ni un DKG distribué.
 - Migration `apps/api/migrations/0001_create_messages.sql` : table `messages` limitée aux métadonnées non secrètes.
 - Adaptateur `PostgresMessageRepository` sur le pilote `pg`. Les transitions sont des `UPDATE` conditionnels atomiques.
 - Tests PostgreSQL réels : création, unicité, dates, 16 autorisations concurrentes, expiration, état consommé après expiration, révocations concurrentes et refus d'accès après révocation.
@@ -59,9 +61,10 @@ Ce document est le point de reprise opérationnel. Il prévaut sur les anciens r
 - Adaptateur PostgreSQL et tests d'intégration : [run 47518377150](https://github.com/Joe-dev93/kachima-app/actions/runs/47518377150) — réussite.
 - Configuration du pool, runner de migrations, idempotence, tests API, contrats, build et TypeScript : [run 47520671556](https://github.com/Joe-dev93/kachima-app/actions/runs/47520671556) — réussite.
 - Le runner de migrations a été exécuté deux fois sur le même PostgreSQL CI ; la seconde exécution n'a pas réappliqué la migration.
+- Banc d'essai TOPRF (Go), contrôle `go mod tidy -diff`, dépendances verrouillées et suite TypeScript/PostgreSQL : [run 47625059987](https://github.com/Joe-dev93/kachima-app/actions/runs/47625059987) — réussite complète.
 - Le correctif du contrôle de TLS en production est couvert par la CI réussie du commit de code `236a685`, puis le contrôle d'empreinte SHA-256 par le commit `1de23f5`.
 
-La réussite de la CI ne signifie pas que les services métier, la sécurité de déverrouillage ou le démarrage de production sont terminés.
+La réussite de la CI ne signifie pas que les services métier, l'intégration OPAQUE/TOPRF, la sécurité de déverrouillage ou le démarrage de production sont terminés.
 
 ## 5. Limites actuelles
 
@@ -79,6 +82,7 @@ Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6
 - La photo seule ne doit pas permettre de tester les 10 000 codes hors ligne.
 - Le parcours produit reste inchangé : un seul code de quatre chiffres, communiqué séparément ; aucun deuxième secret long.
 - OPAQUE (RFC 9807) reste une candidate, mais OPAQUE seul ne protège pas contre une compromission complète du serveur unique.
+- La primitive TOPRF 2-sur-3 a été testée dans un laboratoire isolé avec un partage de clé centralisé de test. Le DKG distribué et l'intégration à OPAQUE ne sont pas encore réalisés.
 - L'étude porte maintenant sur OPAQUE combiné à une OPRF à seuil (TOPRF/TOPPSS), sans considérer cette composition comme validée avant prototype et revue.
 - Le document de travail est `docs/protocole-acces-deverrouillage-v1.md`. Il contient le modèle de menace, les options, la revue initiale des bibliothèques et les tests obligatoires du prototype.
 - Les DTO et schémas actuels contiennent encore `accessCode` : ils sont incompatibles avec la règle de sécurité cible et doivent être corrigés de façon coordonnée après validation du protocole. Les routes ne doivent pas être activées avant ce correctif.
@@ -86,13 +90,13 @@ Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6
 
 ## 7. Prochaine action exacte
 
-**Lot précédent terminé :** audit et inventaire des ports applicatifs. Il n'est pas à refaire.
+**Lot terminé :** inventaire des ports applicatifs. Il n'est pas à refaire.
 
-**Lot en cours :** spécification et prototype isolé du protocole OPAQUE + OPRF à seuil. La revue initiale des sources et bibliothèques est consignée dans `docs/protocole-acces-deverrouillage-v1.md`.
+**Premier sous-lot sécurité terminé :** banc d'essai TOPRF isolé, dépendances Go verrouillées, tests 2-sur-3/3-sur-3/1-sur-3 et CI complète réussie (run `47625059987`). Le test utilise encore un dealer centralisé et simule les participants dans un seul processus ; il valide la primitive, pas la sécurité opérationnelle d'une architecture multi-serveurs.
 
-**Prochaine tâche concrète :** établir un banc d'essai cryptographique indépendant de l'API KACHIMA, puis démontrer l'enregistrement, l'authentification, la résistance à la copie de la photo et de la base, et la résistance à la compromission d'un seul participant sur trois. Les choix 2-sur-3 sont une hypothèse de laboratoire, pas une décision de production.
+**Lot en cours :** construire la génération distribuée de clés (DKG), puis vérifier la compatibilité réelle entre DKG et TOPRF. Point de vigilance déjà identifié : la version actuelle de `bytemare/dkg` examinée demande Go 1.26.3 et `ecc` v0.10.0, tandis que le TOPRF épinglé utilise Go 1.24.2 et `ecc` v0.9.0. La compatibilité doit être testée avant de réunir ces dépendances.
 
-Après réussite de ce lot : revue de sécurité, validation du protocole, mise à jour coordonnée des DTO/schémas/OpenAPI/tests, puis implémentation des services métier et raccordement PostgreSQL. Aucun code cryptographique maison ni activation des routes avant validation.
+**Étape suivante après DKG :** connecter les parts générées par DKG aux évaluations TOPRF, puis intégrer cette évaluation dans les étapes OPRF d'OPAQUE RFC 9807. Aucun code de production KACHIMA, aucun DTO et aucune route ne seront activés avant que cette composition soit démontrée et revue.
 
 ## 8. Journal de suivi récent
 
@@ -106,6 +110,7 @@ Après réussite de ce lot : revue de sécurité, validation du protocole, mise 
 | 2026-12-05 | Documentation d'exploitation PostgreSQL ajoutée et indexée. | `c0212118`, `00918ec7`, `4a396efa`, `003f4ee5` |
 | 2026-12-05 | Runtime API, fermeture Fastify puis PostgreSQL, signaux d'arrêt, contrôle de disponibilité DB et tests d'idempotence/erreurs. | `a673cc6`, `3611ab0`, `2080df1`, `cf7f85f`, `d212473`, `6078c23`, `96d1921` |
 | 2026-12-06 | Audit des dépendances applicatives ; inventaire des ports existants et différés, sans abstraction redondante ni interface de sécurité prématurée. | `e877aab`, `2dca8b6`, `1ab33d4`, `6b6e0cb` |
-| 2026-12-06 | Réouverture explicite du chantier sécurité ; revue RFC 9807, TOPPSS et bibliothèques OPAQUE/TOPRF ; préparation du banc d'essai à seuil. | `docs/protocole-acces-deverrouillage-v1.md` |
+| 2026-12-06 | Réouverture explicite du chantier sécurité ; revue RFC 9807, TOPPSS et bibliothèques OPAQUE/TOPRF. | `docs/protocole-acces-deverrouillage-v1.md` |
+| 2026-12-06 | Banc d'essai TOPRF 2-sur-3, 3-sur-3 et 1-sur-3 ; dépendances Go verrouillées ; CI complète réussie. | `security-lab/toprf/`, commit `f36e93b`, CI `47625059987` |
 
 À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
