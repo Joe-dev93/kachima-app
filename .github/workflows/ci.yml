@@ -68,3 +68,21 @@ jobs:
 
       - name: Vérifier les types TypeScript
         run: npm run typecheck
+
+  security-lab-toprf:
+    name: Banc d'essai TOPRF (Go)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Configurer Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.2'
+          cache: true
+          cache-dependency-path: security-lab/toprf/go.mod
+
+      - name: Tester la primitive TOPRF isolée
+        working-directory: security-lab/toprf
+        run: go test -v ./...
