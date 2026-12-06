@@ -5,9 +5,9 @@ import {
 
 export type MessageReadyScreenProps = {
   imageUri?: string;
-  readerUrl: string;
-  onShare: () => void;
-  onGoHome: () => void;
+  readerUrl?: string;
+  onShare?: () => void;
+  onGoHome?: () => void;
 };
 
 export function MessageReadyScreen({
@@ -51,19 +51,25 @@ export function MessageReadyScreen({
         <Text style={styles.shareDescription}>
           Envoyez la photo et le lien du lecteur KACHIMA avec votre messagerie habituelle.
         </Text>
-        <Text selectable style={styles.readerUrl}>{readerUrl}</Text>
+        {readerUrl ? (
+          <Text selectable style={styles.readerUrl}>{readerUrl}</Text>
+        ) : (
+          <Text style={styles.shareHint}>Le lien définitif sera affiché lorsque l’adresse du lecteur sera configurée.</Text>
+        )}
         <Text style={styles.shareHint}>
           Les applications disponibles dépendent de votre appareil.
         </Text>
       </View>
 
       <Pressable accessibilityRole="button" accessibilityLabel="Partager la photo et le lien KACHIMA"
-        onPress={onShare} style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed]}
+        disabled={!onShare} onPress={onShare}
+        style={({ pressed }) => [styles.primaryButton, !onShare && styles.buttonDisabled, pressed && styles.buttonPressed]}
         testID="share-button">
         <Text style={styles.primaryButtonText}>Partager maintenant</Text>
       </Pressable>
 
-      <Pressable accessibilityRole="button" onPress={onGoHome} style={styles.secondaryButton}>
+      <Pressable accessibilityRole="button" disabled={!onGoHome} onPress={onGoHome}
+        style={[styles.secondaryButton, !onGoHome && styles.buttonDisabled]}>
         <Text style={styles.secondaryButtonText}>←  Revenir à l’accueil</Text>
       </Pressable>
 
@@ -101,6 +107,7 @@ const styles = StyleSheet.create({
   shareHint: { color: "#a9c5d8", fontSize: 11, lineHeight: 16, textAlign: "center", marginTop: 10 },
   primaryButton: { width: "100%", minHeight: 50, borderRadius: 13, backgroundColor: "#f2bd43", alignItems: "center", justifyContent: "center" },
   buttonPressed: { opacity: 0.75 },
+  buttonDisabled: { opacity: 0.45 },
   primaryButtonText: { color: "#071525", fontSize: 17, fontWeight: "800" },
   secondaryButton: { width: "100%", minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: "#f5d875", alignItems: "center", justifyContent: "center", marginTop: 12 },
   secondaryButtonText: { color: "#fff", fontSize: 15 },
