@@ -3,7 +3,7 @@
 **Dernière vérification :** 6 décembre 2026  
 **Branche :** `main`  
 **Dernier commit de code de l'API :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
-**Dernier commit du banc d'essai sécurité :** `612f1444a93d32b4079e93a758497d9d57e021c8` — build amont libopaque/liboprf, tests RFC 9807 et laboratoires TOPRF/DKG.  
+**Dernier commit du banc d'essai sécurité :** `c54a7e1f5e52b37534baf645461aec685c39455a` — test d'intégration OPAQUE à seuil 2-sur-3 et vérification PIN quatre chiffres.  
 **Commit de l'inventaire des ports :** `e877aab9c3cec67985dcc52416be1ec27a6cf3c1` — audit et classification des dépendances applicatives.  
 **CI du commit de code :** [47521782818](https://github.com/Joe-dev93/kachima-app/actions/runs/47521782818) — réussite complète : tests métier, PostgreSQL, API, OpenAPI, build et TypeScript. La première compilation avait détecté une incompatibilité de type sur `process.exitCode`, corrigée avant cette exécution verte (`cf7f85f`, `d212473`). Le lot documentaire actuel n'a pas modifié le code.
 
@@ -92,16 +92,19 @@ Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6
 
 ## 7. Prochaine action exacte
 
-**Lots terminés :** inventaire des ports applicatifs ; tests isolés TOPRF et DKG ; compilation de `libopaque`/`liboprf` ; tests OPAQUE standards et exécution explicite du vecteur réel 1 RFC 9807. Ces lots ne sont pas à refaire.
+**Lots terminés :** audit des ports applicatifs ; tests isolés TOPRF et DKG ; compilation et tests standards libopaque/liboprf ; vecteur réel 1 RFC 9807 ; test d'intégration OPAQUE à seuil 2-sur-3 avec PIN de quatre chiffres. Ces tests sont acquis et ne sont pas à refaire.
 
-**CI complète :** [run 47625897633](https://github.com/Joe-dev93/kachima-app/actions/runs/47625897633) — réussite sur TypeScript, PostgreSQL, TOPRF, DKG et build C libopaque/liboprf.
+**CI complète :** [run 47627285551](https://github.com/Joe-dev93/kachima-app/actions/runs/47627285551) — réussite sur TypeScript, PostgreSQL, TOPRF, DKG, libopaque/liboprf et OPAQUE-Store.
 
-**Constat technique :** les versions Go `bytemare/dkg` et `bytemare/voprf` restent incompatibles et sont conservées dans des laboratoires séparés. La piste C `libopaque`/`liboprf` compile et ses tests standards passent ; les fonctions C de seuil sont disponibles mais leur flux 2-sur-3 n'a pas encore été testé.
+**Résultat vérifié :** deux serveurs sur trois suffisent à récupérer la donnée protégée ; un seul ne suffit pas ; un mauvais code est refusé ; une tentative erronée n'empêche pas une lecture correcte ultérieure ; le PIN de test n'apparaît pas dans les journaux.
 
-**Lot en cours :** valider le flux OPAQUE à seuil 3hashTDH avec deux participants sur trois et la récupération de l'`export_key`.
+**Limite importante :** le test de référence utilise TP-DKG piloté par le client. Il valide le flux OPAQUE/export_key, mais ne valide pas encore le modèle de génération des parts retenu pour la production. Le blob utilisé est un artefact de test stocké par OPAQUE-Store ; KACHIMA doit placer l'enveloppe de la clé de contenu dans la photo.
 
-**Prochaine tâche concrète :** écrire et exécuter un test C d'inscription puis d'authentification à seuil 2-sur-3, mauvais code, disponibilité d'un seul participant, et égalité de l'`export_key`. Utiliser un partage de clé centralisé uniquement pour ce premier test de flux ; raccorder ensuite le DKG déjà testé. Aucune intégration à l'API KACHIMA avant revue de sécurité.
+**Lot en cours :** remplacer le tiers de confiance client par un DKG distribué côté serveurs, puis tester l'enveloppe locale de la clé de contenu dans le paquet photo.
 
+**Prochaine tâche concrète :** évaluer et tester STP-DKG de liboprf avec trois participants et seuil deux ; utiliser les parts obtenues dans le callback `keygen` de libopaque ; rejouer l'inscription et l'authentification 2-sur-3. Aucun raccordement à l'API tant que la génération distribuée, l'enveloppe locale et la persistance protégée ne sont pas validées.
+
+**Risque résiduel à traiter :** un PIN de quatre chiffres n'offre que 10 000 possibilités. La compromission d'un nombre suffisant de parts serveur et des enregistrements associés peut permettre une recherche hors ligne. Cette limite doit être explicitement intégrée au modèle de menace ; aucun secret utilisateur supplémentaire n'est ajouté au parcours.
 ## 8. Journal de suivi récent
 
 | Date | Réalisation | Référence |
@@ -118,6 +121,7 @@ Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6
 | 2026-12-06 | Banc d'essai TOPRF 2-sur-3, 3-sur-3 et 1-sur-3 ; dépendances Go verrouillées. | `security-lab/toprf/` |
 | 2026-12-06 | Banc d'essai DKG 2-sur-3 ; parts cohérentes et registre public validé ; laboratoires séparés après incompatibilité `ecc` ; CI complète réussie. | `security-lab/dkg/`, CI `47625482429` |
 | 2026-12-06 | Identification de la piste intégrée libopaque/liboprf/opaque-store ; revue RFC 9807, wrappers, maintenance, licences et audit à effectuer. | `docs/protocole-acces-deverrouillage-v1.md` |
-| 2026-12-06 | Build et tests amont liboprf/libopaque ; vecteur réel 1 RFC 9807, OPAQUE standard et Munit réussis ; flux à seuil non encore testé. | CI `47625897633`, commits amont épinglés dans `security-lab/libopaque/README.md` |
+| 2026-12-06 | Build et tests liboprf/libopaque ; vecteur RFC 9807 n°1 ; test OPAQUE à seuil 2-sur-3 avec PIN de quatre chiffres, mauvais code, seuil insuffisant et contrôle des journaux ; CI complète réussie. | `security-lab/libopaque/`, CI `47627285551` |
+| 2026-12-06 | Limite de test documentée : le TP-DKG de référence est piloté par le client ; DKG distribué côté serveurs requis avant adoption. | `docs/protocole-acces-deverrouillage-v1.md` |
 
 À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
