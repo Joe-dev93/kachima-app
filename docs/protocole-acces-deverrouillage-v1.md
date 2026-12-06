@@ -230,7 +230,7 @@ La publication TOPPSS (Jarecki, Kiayias, Krawczyk et Xu, ACNS 2017) décrit une 
 | `@serenity-kit/opaque` | Implémentation JavaScript/WASM basée sur `opaque-ke`, ciblant RFC 9807 ; le projet publie un rapport de revue de sécurité 7ASecurity. | Modèle OPAQUE standard à serveur unique ; pas d'intégration TOPRF à seuil annoncée. Vérifier précisément la version couverte par le rapport et les surfaces Web/mobile avant adoption. |
 | `github.com/bytemare/opaque` | Implémentation Go de RFC 9807 ; expose un paramètre OPRF par client. | Le code évalué effectue l'évaluation OPRF dans le serveur OPAQUE ; l'API examinée ne fournit pas une intégration TOPRF prête à l'emploi. Pas d'audit indépendant confirmé dans son README. |
 | `github.com/bytemare/voprf` | Implémente RFC 9497 et annonce TOPRF selon TOPPSS. | Brique cryptographique Go distincte ; son intégration à OPAQUE, au protocole KACHIMA et à une architecture multi-domaines reste à construire et à vérifier. |
-| `github.com/bytemare/dkg` | Génération distribuée de clés, sans dealer de confiance, destinée notamment aux OPRF. | Exige des canaux authentifiés et confidentiels entre participants et une exploitation multi-opérateurs rigoureuse. |
+| `github.com/bytemare/dkg` | Génération distribuée de clés, sans dealer de confiance, destinée notamment aux OPRF. | Exige des canaux authentifiés et confidentiels entre participants et une exploitation multi-opérateurs rigoureuse. La version actuelle examinée utilise Go 1.26.3 et `ecc` v0.10.0, alors que le TOPRF épinglé dans le laboratoire utilise Go 1.24.2 et `ecc` v0.9.0 ; leur compatibilité reste à démontrer. |
 | `mmou/threshold-OPAQUE` | Prototype public de seuil OPAQUE repéré pendant la recherche. | Le projet se déclare expérimental et non audité ; ne pas l'intégrer à la production. |
 
 ### 11.3. Conséquence d'architecture
@@ -257,9 +257,11 @@ Cette configuration est un paramètre de prototype, pas une décision de déploi
 ### 11.5. Décision de travail
 
 - **Candidat de recherche :** OPAQUE (RFC 9807) avec OPRF à seuil (TOPRF/TOPPSS), clé d'exportation conservée côté client et clé de contenu aléatoire enveloppée localement.
-- **Prototype :** explorer une composition 2-sur-3 avec les briques Go `bytemare/opaque`, `bytemare/voprf` et `bytemare/dkg`, en vérifiant d'abord si l'intégration peut respecter exactement les étapes OPAQUE. En parallèle, conserver `@serenity-kit/opaque` comme référence client JavaScript/WASM, sans supposer qu'il prend en charge le seuil.
+- **Prototype TOPRF — premier sous-lot terminé :** `security-lab/toprf` vérifie les combinaisons 2-sur-3 et 3-sur-3, ainsi que l'insuffisance d'une seule part. Les dépendances sont verrouillées et la CI `47625059987` est verte. Le test utilise `secret-sharing.Shard` avec un dealer centralisé de test ; il ne valide pas le DKG ni l'indépendance réelle des participants.
+- **Prochaine étape du prototype :** intégrer `bytemare/dkg` et vérifier la compatibilité de ses types et dépendances avec le TOPRF épinglé. Le DKG examiné est sur Go 1.26.3 / `ecc` v0.10.0 ; le TOPRF actuel est sur Go 1.24.2 / `ecc` v0.9.0. Ne pas forcer une mise à niveau sans exécuter les tests d'intégration.
+- **OPAQUE :** ensuite seulement, vérifier comment remplacer les évaluations OPRF mono-serveur dans l'implémentation OPAQUE sans modifier les étapes client RFC 9807. `@serenity-kit/opaque` reste une référence client JavaScript/WASM, sans supposer qu'il prend en charge le seuil.
 - **Pas de production :** aucune bibliothèque n'est adoptée pour la production à ce stade. Le prototype doit être interopérable, testable et soumis à une revue indépendante avant de figer les contrats et d'activer les routes.
-- **Prochaine tâche concrète :** construire un banc d'essai isolé qui exécute l'enregistrement OPAQUE et la connexion avec OPRF à seuil, puis démontre les scénarios de compromission 0/1/2 participants. Ne pas brancher ce banc d'essai au serveur KACHIMA ni aux données réelles.
+- **Prochaine tâche concrète :** réaliser un DKG 2-sur-3 isolé, puis vérifier que les parts générées peuvent être consommées par `bytemare/voprf` sans reconstruction centralisée de la clé. Ne pas brancher ce banc d'essai au serveur KACHIMA ni aux données réelles.
 
 ## Références techniques consultées
 
