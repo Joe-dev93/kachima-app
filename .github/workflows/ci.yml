@@ -169,6 +169,10 @@ jobs:
         run: |
           make -C security-lab/vendor/liboprf/src all
           make -C security-lab/vendor/liboprf/src test
+          # STP-DKG alloue de gros buffers réseau sur la pile du processus.
+          # Reprendre la limite de pile utilisée par le test amont liboprf.
+          ulimit -s 1966000
+          echo "STP-DKG stack limit: $(ulimit -s) KiB"
           security-lab/vendor/liboprf/src/tests/stp-dkg 5 2
 
 
