@@ -105,18 +105,10 @@ jobs:
           cache: true
           cache-dependency-path: security-lab/dkg/go.mod
 
-      - name: Résoudre les dépendances DKG
+      - name: Vérifier que les dépendances DKG sont verrouillées
         working-directory: security-lab/dkg
-        run: go mod tidy
+        run: go mod tidy -diff
 
       - name: Tester la cérémonie DKG isolée
         working-directory: security-lab/dkg
-        run: go test -v ./...
-
-      - name: Publier temporairement le verrou Go généré
-        uses: actions/upload-artifact@v4
-        with:
-          name: security-lab-dkg-go-mod
-          path: |
-            security-lab/dkg/go.mod
-            security-lab/dkg/go.sum
+        run: go test -mod=readonly -v ./...
