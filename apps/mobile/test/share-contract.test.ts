@@ -25,3 +25,16 @@ test("la configuration Expo déclare le module natif de partage", async () => {
   const source = await readFile("app.json", "utf8");
   assert.match(source, /react-native-share/);
 });
+
+test("le conteneur relie l’écran au service natif et bloque le partage sans données réelles", async () => {
+  const source = await readFile("src/containers/MessageReadyContainer.tsx", "utf8");
+  assert.match(source, /shareMessage\(\{ imageUri, readerUrl, mimeType \}\)/);
+  assert.match(source, /canShare \? handleShare : undefined/);
+  assert.match(source, /Alert\.alert/);
+  assert.match(source, /do not expose native error details/i);
+});
+
+test("l’application utilise le conteneur de partage", async () => {
+  const source = await readFile("App.tsx", "utf8");
+  assert.match(source, /MessageReadyContainer/);
+});
