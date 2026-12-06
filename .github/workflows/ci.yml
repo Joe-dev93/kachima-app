@@ -161,10 +161,15 @@ jobs:
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libsodium.a /usr/lib/libsodium.a
           sudo ln -sf "$(gcc -print-libgcc-file-name)" /usr/lib/libgcc.a
 
+      - name: Initialiser les états du harnais STP-DKG
+        run: |
+          python -c "from pathlib import Path; p=Path('security-lab/vendor/liboprf/src/tests/stp-dkg.c'); s=p.read_text(); a='  STP_DKG_STPState stp;'; b='  STP_DKG_PeerState peers[n];'; assert a in s and b in s; s=s.replace(a, a + '\\n  memset(&stp, 0, sizeof stp);', 1); s=s.replace(b, b + '\\n  memset(peers, 0, sizeof peers);', 1); p.write_text(s)"
+
       - name: Compiler et tester liboprf
         run: |
           make -C security-lab/vendor/liboprf/src all
           make -C security-lab/vendor/liboprf/src test
+          security-lab/vendor/liboprf/src/tests/stp-dkg 5 2
 
 
       - name: Installer liboprf
