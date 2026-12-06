@@ -211,6 +211,52 @@ Les champs `protectedUnlockMaterial`, `authorizationGrant` et `revocationCredent
 
 **Prochaine étape :** arbitrer le modèle de menace OPAQUE (serveur unique ou OPRF à seuil), la nécessité d'une connexion réseau à chaque création/lecture et la politique de tentatives. Après ces arbitrages seulement, faire auditer la bibliothèque et figer le protocole ; ensuite réviser de façon coordonnée les contrats API, DTO, schémas, OpenAPI et tests. Ne pas développer l'orchestrateur complet ni PostgreSQL avant cette étape.
 
+## 11. Revue des implémentations et orientation du prototype — 6 décembre 2026
+
+### 11.1. Résultat confirmé par les spécifications
+
+La RFC 9807 indique explicitement qu'une compromission complète d'un serveur OPAQUE unique permet une attaque exhaustive hors ligne contre le mot de passe à partir des données du serveur. Elle indique qu'une OPRF à seuil répartie entre plusieurs serveurs peut empêcher cette attaque tant que l'adversaire ne contrôle pas le seuil nécessaire, et précise que cette intégration est hors du périmètre de la RFC.
+
+La publication TOPPSS (Jarecki, Kiayias, Krawczyk et Xu, ACNS 2017) décrit une OPRF à seuil et des constructions de partage de secret protégées par mot de passe. Un article de recherche de 2024 formalise également des constructions de PAKE augmenté à seuil, dont une composition avec OPAQUE. Ces travaux justifient un prototype, pas une adoption automatique.
+
+### 11.2. Bibliothèques examinées
+
+| Projet | Apport constaté | Limite pour KACHIMA |
+|---|---|---|
+| `@serenity-kit/opaque` | Implémentation JavaScript/WASM basée sur `opaque-ke`, ciblant RFC 9807 ; le projet publie un rapport de revue de sécurité 7ASecurity. | Modèle OPAQUE standard à serveur unique ; pas d'intégration TOPRF à seuil annoncée. Vérifier précisément la version couverte par le rapport et les surfaces Web/mobile avant adoption. |
+| `github.com/bytemare/opaque` | Implémentation Go de RFC 9807 ; expose un paramètre OPRF par client. | Le code évalué effectue l'évaluation OPRF dans le serveur OPAQUE ; l'API examinée ne fournit pas une intégration TOPRF prête à l'emploi. Pas d'audit indépendant confirmé dans son README. |
+| `github.com/bytemare/voprf` | Implémente RFC 9497 et annonce TOPRF selon TOPPSS. | Brique cryptographique Go distincte ; son intégration à OPAQUE, au protocole KACHIMA et à une architecture multi-domaines reste à construire et à vérifier. |
+| `github.com/bytemare/dkg` | Génération distribuée de clés, sans dealer de confiance, destinée notamment aux OPRF. | Exige des canaux authentifiés et confidentiels entre participants et une exploitation multi-opérateurs rigoureuse. |
+| `mmou/threshold-OPAQUE` | Prototype public de seuil OPAQUE repéré pendant la recherche. | Le projet se déclare expérimental et non audité ; ne pas l'intégrer à la production. |
+
+### 11.3. Conséquence d'architecture
+
+OPAQUE seul ne répond pas à l'objectif renforcé de résistance à la compromission complète d'un serveur. Pour tester cet objectif, le prototype devra remplacer l'évaluation OPRF mono-serveur par une évaluation OPRF à seuil, sans modifier le code saisi par l'utilisateur ni ajouter de second secret.
+
+Hypothèse de laboratoire initiale : **2 serveurs sur 3 nécessaires à une évaluation** (tolérance théorique à la compromission d'un seul participant, sous réserve de la définition exacte du protocole et de ses hypothèses). Les trois participants doivent être isolés dans des domaines d'administration, d'identifiants, de sauvegardes et d'exploitation réellement indépendants. Trois processus sur la même machine ou sous le même compte administrateur ne constituent pas une séparation de confiance.
+
+Cette configuration est un paramètre de prototype, pas une décision de déploiement. Elle doit être évaluée contre la disponibilité, les pannes, la collusion, la rotation des parts, la génération distribuée des clés et les attaques en ligne.
+
+### 11.4. Tests de sécurité obligatoires du prototype
+
+1. Enregistrement et lecture avec le même code de quatre chiffres, sans transmission du code brut.
+2. Refus avec un code erroné ; aucune export_key ni clé de contenu ne doit être récupérable.
+3. Copie de la photo seule : aucune vérification hors ligne des 10 000 codes.
+4. Copie de la base seule : aucun test hors ligne possible sans le nombre de parts OPRF requis.
+5. Compromission simulée d'un seul participant sur trois : aucun test hors ligne possible.
+6. Contrôle du scénario où le seuil de participants est compromis : documenter explicitement la limite de sécurité.
+7. Attaques en ligne, échanges commencés puis abandonnés, rejeu, concurrence, limitation distribuée et déni de service.
+8. Révocation et expiration : aucune nouvelle autorisation après changement d'état.
+9. Vérification des journaux, traces, dumps, sauvegardes et erreurs : aucun code, secret de session ou matériel de déchiffrement.
+10. Mesure des performances sur navigateur et mobile, notamment du coût Argon2id et des allers-retours réseau.
+
+### 11.5. Décision de travail
+
+- **Candidat de recherche :** OPAQUE (RFC 9807) avec OPRF à seuil (TOPRF/TOPPSS), clé d'exportation conservée côté client et clé de contenu aléatoire enveloppée localement.
+- **Prototype :** explorer une composition 2-sur-3 avec les briques Go `bytemare/opaque`, `bytemare/voprf` et `bytemare/dkg`, en vérifiant d'abord si l'intégration peut respecter exactement les étapes OPAQUE. En parallèle, conserver `@serenity-kit/opaque` comme référence client JavaScript/WASM, sans supposer qu'il prend en charge le seuil.
+- **Pas de production :** aucune bibliothèque n'est adoptée pour la production à ce stade. Le prototype doit être interopérable, testable et soumis à une revue indépendante avant de figer les contrats et d'activer les routes.
+- **Prochaine tâche concrète :** construire un banc d'essai isolé qui exécute l'enregistrement OPAQUE et la connexion avec OPRF à seuil, puis démontre les scénarios de compromission 0/1/2 participants. Ne pas brancher ce banc d'essai au serveur KACHIMA ni aux données réelles.
+
 ## Références techniques consultées
 
 - [RFC 9807 — OPAQUE](https://www.rfc-editor.org/rfc/rfc9807.html), notamment sections 3.2, 3.3, 9.2 et 10.11.
