@@ -1,7 +1,7 @@
 # Orchestration applicative de l'API KACHIMA — V1
 
 **Statut :** conception de l'orchestration établie à partir du code existant ; aucun protocole cryptographique nouveau n'est défini ici.  
-**Base auditée :** commit `947c4b385f07dda1d4d6f67a95f4f5590a2f16e2` sur `main`.
+**Base auditée initialement :** commit `947c4b385f07dda1d4d6f67a95f4f5590a2f16e2` sur `main`. Inventaire des ports actualisé sur `0ce726917c4ef3a32425798a2ac0661cd4de281f` dans [ports-applicatifs-v1.md](ports-applicatifs-v1.md).
 
 ## 1. Objet et limites
 
