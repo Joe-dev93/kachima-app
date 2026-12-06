@@ -57,6 +57,9 @@ jobs:
       - name: Tester les règles métier partagées
         run: npm run test --workspace=@kachima/core
 
+      - name: Tester l'écran mobile KACHIMA
+        run: npm run test --workspace=@kachima/mobile
+
       - name: Tester le serveur Fastify
         run: npm run test:api
 
