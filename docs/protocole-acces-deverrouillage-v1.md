@@ -205,11 +205,15 @@ Tant que ces critères ne sont pas satisfaits, ne pas modifier les DTO et schém
 
 ## 10. État de la mise en œuvre existante
 
-Les interfaces TypeScript et schémas HTTP actuels exigent encore `accessCode` à la création et à l'autorisation. Ils sont conservés provisoirement pour ne pas casser les contrats et tests existants avant validation du protocole.
+Les interfaces TypeScript et schémas HTTP actuels exigent encore `accessCode` à la création et à l'autorisation. Ils sont conservés provisoirement pour ne pas casser les contrats et tests existants ; ils sont incompatibles avec la règle de sécurité cible et ne doivent pas être activés en production.
 
 Les champs `protectedUnlockMaterial`, `authorizationGrant` et `revocationCredential` restent des concepts contractuels dont la protection et la sémantique doivent être spécifiées. Leur présence dans un DTO ne signifie pas que leur sécurité est implémentée.
 
-**Prochaine étape :** arbitrer le modèle de menace OPAQUE (serveur unique ou OPRF à seuil), la nécessité d'une connexion réseau à chaque création/lecture et la politique de tentatives. Après ces arbitrages seulement, faire auditer la bibliothèque et figer le protocole ; ensuite réviser de façon coordonnée les contrats API, DTO, schémas, OpenAPI et tests. Ne pas développer l'orchestrateur complet ni PostgreSQL avant cette étape.
+**Travail en cours :** revue des implémentations disponibles et préparation d'un banc d'essai OPAQUE + OPRF à seuil. La revue initiale et l'hypothèse de laboratoire 2-sur-3 sont décrites à la section 11.
+
+**Prochaine tâche concrète :** construire un banc d'essai isolé qui exécute l'enregistrement OPAQUE et la connexion avec OPRF à seuil, puis démontre les scénarios de compromission 0/1/2 participants. Ce banc d'essai ne doit pas être branché au serveur KACHIMA ni aux données réelles.
+
+Après réussite des tests : revue indépendante du protocole et de son implémentation ; validation des choix ; révision coordonnée des contrats API, DTO, schémas, OpenAPI et tests ; puis implémentation des services métier et raccordement PostgreSQL.
 
 ## 11. Revue des implémentations et orientation du prototype — 6 décembre 2026
 
