@@ -1,0 +1,62 @@
+name: KACHIMA Android test build
+
+on:
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - "packages/core/**"
+      - "package.json"
+      - ".github/workflows/mobile-android-build.yml"
+  push:
+    branches:
+      - feat/mobile-photo-selection-v1
+    paths:
+      - "apps/mobile/**"
+      - "packages/core/**"
+      - "package.json"
+      - ".github/workflows/mobile-android-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug-apk:
+    name: Build Android debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Configurer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Configurer Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurer Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Installer les dépendances du monorepo
+        run: npm install --no-audit --no-fund
+
+      - name: Générer le projet Android Expo
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --non-interactive
+
+      - name: Compiler l’APK de test
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleDebug
+
+      - name: Publier l’APK de test
+        uses: actions/upload-artifact@v4
+        with:
+          name: kachima-android-debug
+          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
