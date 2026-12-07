@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { SafeAreaView, StatusBar, StyleSheet } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { File, Paths } from "expo-file-system";
@@ -16,6 +16,15 @@ export default function App() {
   const [messageText, setMessageText] = useState("");
   const [selectionError, setSelectionError] = useState<string | undefined>();
   const [isSelectingPhoto, setIsSelectingPhoto] = useState(false);
+
+  useEffect(() => {
+    const uri = photo?.uri;
+    return () => {
+      if (!uri) return;
+      const temporaryFile = new File(uri);
+      if (temporaryFile.exists) temporaryFile.delete();
+    };
+  }, [photo?.uri]);
 
   const handleSelectPhoto = async () => {
     if (isSelectingPhoto) return;
@@ -68,17 +77,12 @@ export default function App() {
         throw new Error("La copie locale de la photo a échoué.");
       }
 
-      const previousPhoto = photo;
       setPhoto({
         uri: destination.uri,
         mimeType: validated.mimeType,
         sizeBytes: validated.sizeBytes,
       });
 
-      if (previousPhoto) {
-        const previousFile = new File(previousPhoto.uri);
-        if (previousFile.exists) previousFile.delete();
-      }
     } catch {
       setSelectionError(
         "Impossible de sélectionner ou de copier cette photo. Choisissez une autre image et réessayez.",
@@ -89,10 +93,6 @@ export default function App() {
   };
 
   const handleRemovePhoto = () => {
-    if (photo) {
-      const selectedFile = new File(photo.uri);
-      if (selectedFile.exists) selectedFile.delete();
-    }
     setPhoto(undefined);
     setMessageText("");
     setSelectionError(undefined);
