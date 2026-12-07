@@ -6,11 +6,18 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
+import {
+  MESSAGE_TEXT_MAX_CODE_POINTS,
+  validateMessageText,
+} from "@kachima/core";
 
 export type MessageReadyScreenProps = {
   imageUri?: string;
+  messageText: string;
+  onMessageTextChange: (value: string) => void;
   selectionError?: string;
   isSelectingPhoto?: boolean;
   onSelectPhoto: () => void;
@@ -20,16 +27,28 @@ export type MessageReadyScreenProps = {
 
 export function MessageReadyScreen({
   imageUri,
+  messageText,
+  onMessageTextChange,
   selectionError,
   isSelectingPhoto = false,
   onSelectPhoto,
   onRemovePhoto,
   onShare,
 }: MessageReadyScreenProps) {
+  const messageValidation = validateMessageText(messageText);
+  const codePoints = Array.from(messageText).length;
+
+  const handleMessageChange = (value: string) => {
+    onMessageTextChange(
+      Array.from(value).slice(0, MESSAGE_TEXT_MAX_CODE_POINTS).join(""),
+    );
+  };
+
   return (
     <ScrollView
       contentContainerStyle={styles.content}
       style={styles.screen}
+      keyboardShouldPersistTaps="handled"
       testID="message-ready-screen"
     >
       <View style={styles.brand}>
@@ -102,6 +121,40 @@ export function MessageReadyScreen({
         </View>
       ) : null}
 
+      <View style={styles.composerCard}>
+        <Text style={styles.statusTitle}>Votre message secret</Text>
+        <Text style={styles.statusText}>
+          Rédigez un message de 500 caractères Unicode maximum. Le texte reste
+          uniquement dans la mémoire de l’application à ce stade.
+        </Text>
+        <TextInput
+          accessibilityLabel="Texte du message secret"
+          multiline
+          value={messageText}
+          onChangeText={handleMessageChange}
+          placeholder="Écrivez votre message ici…"
+          placeholderTextColor="#7f9caf"
+          style={styles.messageInput}
+          textAlignVertical="top"
+          testID="secret-message-input"
+        />
+        <View style={styles.counterRow}>
+          <Text style={styles.counterText}>
+            {codePoints} / {MESSAGE_TEXT_MAX_CODE_POINTS}
+          </Text>
+          <Text
+            style={[
+              styles.validationText,
+              messageValidation.valid
+                ? styles.validationReady
+                : styles.validationPending,
+            ]}
+          >
+            {messageValidation.valid ? "Message saisi" : "Message requis"}
+          </Text>
+        </View>
+      </View>
+
       <View style={styles.statusCard}>
         <Text style={styles.statusTitle}>Étape 1 — Sélection locale</Text>
         <Text style={styles.statusText}>
@@ -116,7 +169,8 @@ export function MessageReadyScreen({
         <Text style={styles.statusTitle}>Fonctions encore en développement</Text>
         <Text style={styles.statusText}>
           Le chiffrement, la dissimulation du message dans l’image et le lecteur
-          Web ne sont pas encore raccordés. Aucun message secret n’a été créé.
+          Web ne sont pas encore raccordés. Aucun message secret final n’a été
+          créé ou partagé.
         </Text>
       </View>
 
@@ -131,9 +185,9 @@ export function MessageReadyScreen({
       </Pressable>
 
       <Text style={styles.footer}>
-        La copie temporaire peut être supprimée en retirant la photo. Cette
-        sélection ne garantit pas encore la confidentialité ni la destruction
-        sécurisée des données.
+        Le brouillon de texte n’est pas enregistré durablement. Retirer la
+        photo supprime la copie temporaire et efface le brouillon de l’écran.
+        Cela ne garantit pas l’effacement sécurisé de toutes les traces.
       </Text>
     </ScrollView>
   );
@@ -261,6 +315,36 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 19,
   },
+  composerCard: {
+    width: "100%",
+    borderRadius: 15,
+    padding: 16,
+    backgroundColor: "#061a2b",
+    borderWidth: 1,
+    borderColor: "#00bfe9",
+    marginTop: 16,
+  },
+  messageInput: {
+    minHeight: 130,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#456078",
+    backgroundColor: "#031321",
+    color: "#f3f7ff",
+    padding: 12,
+    fontSize: 15,
+    lineHeight: 22,
+    marginTop: 12,
+  },
+  counterRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 8,
+  },
+  counterText: { color: "#a9c5d8", fontSize: 12 },
+  validationText: { fontSize: 12, fontWeight: "700" },
+  validationReady: { color: "#8ee2bb" },
+  validationPending: { color: "#ffd36a" },
   statusCard: {
     width: "100%",
     borderRadius: 15,
@@ -283,6 +367,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 8,
   },
+  validationTextReady: { color: "#8ee2bb" },
   shareButton: {
     width: "100%",
     minHeight: 48,
