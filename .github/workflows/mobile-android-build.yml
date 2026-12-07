@@ -47,7 +47,7 @@ jobs:
 
       - name: Générer le projet Android Expo
         working-directory: apps/mobile
-        run: npx expo prebuild --platform android --non-interactive
+        run: CI=1 npx expo prebuild --platform android
 
       - name: Compiler l’APK de test
         working-directory: apps/mobile/android
