@@ -20,7 +20,7 @@ export function validatePhotoAsset(input: {
 }): ValidatedPhoto {
   const mimeType = input.mimeType;
 
-  if (!mimeType || !(mimeType in SUPPORTED_IMAGE_TYPES)) {
+  if (!mimeType || !Object.hasOwn(SUPPORTED_IMAGE_TYPES, mimeType)) {
     throw new Error("Format non pris en charge. Choisissez une image JPEG, PNG ou WebP.");
   }
 
