@@ -6,6 +6,8 @@ import { shareMessage } from "../services/shareMessage";
 export type MessageReadyContainerProps = {
   imageUri?: string;
   mimeType?: string;
+  messageText: string;
+  onMessageTextChange: (value: string) => void;
   selectionError?: string;
   isSelectingPhoto?: boolean;
   onSelectPhoto: () => void;
@@ -15,6 +17,8 @@ export type MessageReadyContainerProps = {
 export function MessageReadyContainer({
   imageUri,
   mimeType,
+  messageText,
+  onMessageTextChange,
   selectionError,
   isSelectingPhoto = false,
   onSelectPhoto,
@@ -41,6 +45,8 @@ export function MessageReadyContainer({
   return (
     <MessageReadyScreen
       imageUri={imageUri}
+      messageText={messageText}
+      onMessageTextChange={onMessageTextChange}
       selectionError={selectionError}
       isSelectingPhoto={isSelectingPhoto}
       onSelectPhoto={onSelectPhoto}
