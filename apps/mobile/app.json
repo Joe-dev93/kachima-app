@@ -7,6 +7,17 @@
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "ios": { "supportsTablet": true },
-    "android": { "edgeToEdgeEnabled": true }
+    "android": { "edgeToEdgeEnabled": true },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "KACHIMA utilise votre photothèque pour sélectionner une photo à préparer.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      "react-native-share"
+    ]
   }
 }
