@@ -1,18 +1,34 @@
 # Application mobile KACHIMA
 
-Application expéditeur Android/iOS basée sur React Native, Expo et TypeScript.
+Application expéditeur Android/iOS basée sur React Native, Expo SDK 58 et TypeScript.
 
-## Écran « Message secret prêt »
+## Fonctionnalités présentes dans cette étape
 
-Le premier écran fonctionnel est implémenté dans `src/screens/MessageReadyScreen.tsx`.
-Il reprend le prototype V1 du dossier `design/prototypes` et accepte :
-- `imageUri` : URI locale de la photo préparée ;
-- `readerUrl` : URL publique du lecteur Web (facultative tant que le domaine n’est pas configuré) ;
-- `onShare` : callback du futur partage natif ;
-- `onGoHome` : navigation de retour.
+- Sélection d’une photo dans la photothèque Android/iOS.
+- Formats acceptés : JPEG, PNG et WebP.
+- Taille maximale : 15 Mo.
+- Copie de la photo dans le cache privé de l’application.
+- Aperçu, remplacement et retrait de la copie temporaire.
+- Rédaction d’un brouillon de message en mémoire, limité à 500 points de code Unicode avec la règle partagée de `@kachima/core`.
+- Nettoyage demandé de la copie cache lors du remplacement, du retrait et du démontage du composant.
 
-**Limite actuelle :** le flux de préparation cryptographique et le partage natif photo + lien ne sont pas branchés. Les boutons de partage et de retour restent désactivés tant que leurs callbacks réels ne sont pas raccordés ; aucun domaine fictif ni faux envoi n’est affiché.
+Aucune photo ni aucun texte n’est transmis à l’API par ce parcours mobile.
 
-## Développement
+## Limites explicites
 
-Node.js 24 est compatible avec le socle Expo retenu. Installer les dépendances depuis la racine du monorepo avec `npm install`, puis lancer `npm run start --workspace=@kachima/mobile`.
+Cette étape ne chiffre pas le message, ne le dissimule pas dans l’image et ne crée pas de lien lecteur. Le partage reste désactivé tant qu’une URL HTTPS réelle du lecteur n’est pas disponible. Le lecteur Web, le protocole cryptographique complet et la destruction sécurisée ne sont pas implémentés ici.
+
+Le brouillon est conservé uniquement dans l’état en mémoire de l’application. La suppression d’un fichier cache ne garantit pas l’effacement physique ou sécurisé de toutes les traces.
+
+## Installation et lancement
+
+Depuis la racine du monorepo :
+
+```bash
+npm install
+npm run typecheck --workspace=@kachima/mobile
+npm run test --workspace=@kachima/mobile
+npx expo start --project-dir apps/mobile
+```
+
+Le projet utilise `expo-image-picker` et `expo-file-system` aux versions recommandées pour Expo SDK 58. Le partage natif `react-native-share` nécessite un build natif de développement ; Expo Go ne fournit pas ce module. Après modification des plugins natifs, reconstruire le client Android/iOS.
