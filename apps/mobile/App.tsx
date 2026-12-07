@@ -21,8 +21,12 @@ export default function App() {
     const uri = photo?.uri;
     return () => {
       if (!uri) return;
-      const temporaryFile = new File(uri);
-      if (temporaryFile.exists) temporaryFile.delete();
+      try {
+        const temporaryFile = new File(uri);
+        if (temporaryFile.exists) temporaryFile.delete();
+      } catch {
+        // Cache cleanup is best-effort; the OS may also purge cache files.
+      }
     };
   }, [photo?.uri]);
 
@@ -93,9 +97,19 @@ export default function App() {
   };
 
   const handleRemovePhoto = () => {
+    if (photo) {
+      try {
+        const temporaryFile = new File(photo.uri);
+        if (temporaryFile.exists) temporaryFile.delete();
+        setSelectionError(undefined);
+      } catch {
+        setSelectionError(
+          "La suppression de la copie temporaire n’a pas pu être confirmée.",
+        );
+      }
+    }
     setPhoto(undefined);
     setMessageText("");
-    setSelectionError(undefined);
   };
 
   return (
