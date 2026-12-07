@@ -13,6 +13,7 @@ type SelectedPhoto = {
 
 export default function App() {
   const [photo, setPhoto] = useState<SelectedPhoto | undefined>();
+  const [messageText, setMessageText] = useState("");
   const [selectionError, setSelectionError] = useState<string | undefined>();
   const [isSelectingPhoto, setIsSelectingPhoto] = useState(false);
 
@@ -93,6 +94,7 @@ export default function App() {
       if (selectedFile.exists) selectedFile.delete();
     }
     setPhoto(undefined);
+    setMessageText("");
     setSelectionError(undefined);
   };
 
@@ -102,6 +104,8 @@ export default function App() {
       <MessageReadyContainer
         imageUri={photo?.uri}
         mimeType={photo?.mimeType}
+        messageText={messageText}
+        onMessageTextChange={setMessageText}
         selectionError={selectionError}
         isSelectingPhoto={isSelectingPhoto}
         onSelectPhoto={handleSelectPhoto}
