@@ -34,7 +34,23 @@
           "microphonePermission": false
         }
       ],
-      "react-native-share"
+      [
+        "react-native-share",
+        {
+          "ios": [
+            "whatsapp",
+            "tg",
+            "twitter",
+            "tiktoksharesdk"
+          ],
+          "android": [
+            "com.whatsapp",
+            "org.telegram.messenger",
+            "com.twitter.android",
+            "com.zhiliaoapp.musically"
+          ]
+        }
+      ]
     ]
   }
 }
