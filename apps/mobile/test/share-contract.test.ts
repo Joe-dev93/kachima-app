@@ -5,6 +5,10 @@ import {
   MAX_PHOTO_BYTES,
   validatePhotoAsset,
 } from "../src/services/photoSelection";
+import {
+  MESSAGE_TEXT_MAX_CODE_POINTS,
+  validateMessageText,
+} from "@kachima/core";
 
 test("la validation accepte les images JPEG, PNG et WebP de taille autorisée", () => {
   for (const mimeType of ["image/jpeg", "image/png", "image/webp"]) {
@@ -32,6 +36,13 @@ test("la validation refuse les fichiers vides, sans taille ou supérieurs à 15 
   );
 });
 
+test("le contrat partagé conserve la limite de 500 points de code Unicode", () => {
+  assert.equal(MESSAGE_TEXT_MAX_CODE_POINTS, 500);
+  assert.equal(validateMessageText("😀".repeat(500)).valid, true);
+  assert.equal(validateMessageText("😀".repeat(501)).valid, false);
+  assert.equal(validateMessageText("   ").valid, false);
+});
+
 test("l’écran décrit la sélection et ne prétend pas avoir chiffré un message", async () => {
   const source = await readFile("src/screens/MessageReadyScreen.tsx", "utf8");
 
@@ -39,6 +50,7 @@ test("l’écran décrit la sélection et ne prétend pas avoir chiffré un mess
   assert.match(source, /Sélectionner une photo/);
   assert.match(source, /Formats acceptés : JPEG, PNG et WebP/);
   assert.match(source, /Le chiffrement, la dissimulation du message/);
+  assert.match(source, /MESSAGE_TEXT_MAX_CODE_POINTS/);
   assert.doesNotMatch(source, /Message secret prêt|message chiffré|Préparation terminée/);
 });
 
@@ -49,6 +61,7 @@ test("l’application copie la photo dans le cache local sans l’envoyer au ser
   assert.match(source, /new File\(\s*Paths\.cache/);
   assert.match(source, /sourceFile\.copy\(destination\)/);
   assert.match(source, /validatePhotoAsset/);
+  assert.match(source, /setMessageText\(""\)/);
   assert.doesNotMatch(source, /fetch\(|axios|upload/i);
 });
 
@@ -76,4 +89,5 @@ test("le conteneur garde le partage désactivé tant que le lecteur réel n’ex
   assert.match(source, /shareMessage/);
   assert.match(source, /const readerUrl: string \| undefined = undefined/);
   assert.match(source, /canShare/);
+  assert.match(source, /onMessageTextChange/);
 });
