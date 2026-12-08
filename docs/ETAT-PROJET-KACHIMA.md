@@ -1,6 +1,6 @@
 # État de référence du projet KACHIMA
 
-**Dernière vérification :** 8 décembre 2026 à 13:24 (Europe/Paris) — après fusion de la PR #13 ; HEAD `68169465ce09514330a6471d75829cbc5a7feb7b`  
+**Dernière vérification :** 8 décembre 2026 après fusion des PR #14 et #15 ; HEAD `8b752a2fabd481cb8cf41134ace1784c750c4a66`  
 **Branche :** `main`  
 **Dernier commit de code de l'API :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
 **Dernier commit du banc d'essai sécurité :** `c54a7e1f5e52b37534baf645461aec685c39455a` — test d'intégration OPAQUE à seuil 2-sur-3 et vérification PIN quatre chiffres.  
@@ -116,8 +116,10 @@ Les lots ci-dessous sont réalisés. Ils ne doivent pas être recommencés sans 
 - **PR #11** — ajout de `main` au déclencheur push du build Android : fusionnée le 8 décembre, squash `92faaa86080e36314ebaffa253f2380c131f8bf0`.
 - **PR #12** — inclusion du bundle JavaScript dans l'APK debug autonome et correction des imports Metro de `@kachima/core` : fusionnée le 8 décembre, squash `5d6d640abe3b1fe8da902b80e131415967e01ade`.
 - **PR #13** — fondation du lecteur Web destinataire : fusionnée le 8 décembre, squash `68169465ce09514330a6471d75829cbc5a7feb7b`.
+- **PR #14** — synchronisation de l'état de référence du projet après les lots mobiles et lecteur : fusionnée le 8 décembre, squash `ceae99346b0a95a9df289229365c9395740c346d`.
+- **PR #15** — blocage de la sélection photo lorsque le lien lecteur ne contient pas une référence KACHIMA valide : fusionnée le 8 décembre, squash `8b752a2fabd481cb8cf41134ace1784c750c4a66`.
 
-Le HEAD actuel de `main` est `68169465ce09514330a6471d75829cbc5a7feb7b`. La CI correspondante, run [48057957198](https://github.com/Joe-dev93/kachima-app/actions/runs/48057957198), est terminée avec succès pour les quatre jobs (TOPRF, DKG, OPAQUE et TypeScript/tests/build du lecteur).
+Le HEAD actuel de `main` est `8b752a2fabd481cb8cf41134ace1784c750c4a66`. La CI de la PR #14, run [48060298690](https://github.com/Joe-dev93/kachima-app/actions/runs/48060298690), a réussi pour les quatre jobs. La CI de la PR #15, run [48062194367](https://github.com/Joe-dev93/kachima-app/actions/runs/48062194367), a également réussi pour les quatre jobs (TOPRF, DKG, OPAQUE et TypeScript/tests/build du lecteur).
 
 ### Application Android expéditeur — réalisé
 
@@ -147,9 +149,9 @@ Les tests du lecteur et sa compilation de production sont intégrés à la CI. C
 
 ### APK Android et vérification sur téléphone
 
-Le workflow Android est configuré pour se déclencher sur les pushes vers `main` lorsque les chemins mobile/core concernés changent. Le dernier build Android vérifié est le run [48033893555](https://github.com/Joe-dev93/kachima-app/actions/runs/48033893555), sur le commit `5d6d640` (PR #12), avec succès et publication de l'artefact `kachima-android-debug`. L'utilisateur a installé cet APK sur son téléphone Android et a confirmé que l'application s'ouvrait correctement.
+Le workflow Android est configuré pour se déclencher sur les pushes vers `main` lorsque les chemins mobile/core concernés changent. Les PR #14 et #15 ne modifient pas ces chemins : elles n'ont donc pas produit de nouvel APK. Le dernier build Android vérifié reste le run [48033893555](https://github.com/Joe-dev93/kachima-app/actions/runs/48033893555), sur le commit `5d6d640` (PR #12), avec succès et publication de l'artefact `kachima-android-debug`. L'utilisateur a installé cet APK sur son téléphone Android et a confirmé que l'application s'ouvrait correctement.
 
-La PR #13 ne modifiant que le lecteur Web, elle n'a pas déclenché de nouveau build Android. L'APK de référence reste donc celui construit sur `5d6d640` ; il ne faut pas le présenter comme un nouvel APK contenant les changements du lecteur Web.
+Les PR #13 et #15 concernent le lecteur Web ; elles n'ont pas déclenché de nouveau build Android. L'APK de référence reste donc celui construit sur `5d6d640` ; il ne faut pas le présenter comme un nouvel APK contenant les changements du lecteur Web.
 
 ### PR #5 — branche historique à ne pas fusionner en bloc
 
@@ -165,6 +167,14 @@ Les tâches suivantes sont **non réalisées** et ne doivent commencer qu'après
 2. Finaliser et valider le protocole de préparation du paquet secret côté client et le mécanisme de remise du secret au destinataire. Le document `docs/protocole-acces-deverrouillage-v1.md` reste une proposition de travail, pas une spécification de production approuvée.
 3. Seulement après validation du protocole, implémenter et tester l'intégration entre préparation locale de l'expéditeur, transport des seules métadonnées autorisées et lecture/déchiffrement côté navigateur.
 4. Relier ensuite l'URL réelle du lecteur au partage natif, vérifier le partage sur téléphone, puis produire un nouvel APK autonome et vérifier son artefact GitHub.
+
+### Journal complémentaire — PR #14 et #15
+
+- PR #14 fusionnée en squash : `ceae99346b0a95a9df289229365c9395740c346d`.
+- PR #15 fusionnée en squash : `8b752a2fabd481cb8cf41134ace1784c750c4a66`.
+- Vérification GitHub après fusion : `main` pointe sur `8b752a2fabd481cb8cf41134ace1784c750c4a66`.
+- La PR #15 a passé les quatre contrôles CI. Elle protège le lecteur contre les liens sans référence valide, sans ajouter d'authentification ni de déchiffrement.
+- Prochaine priorité produit : avancer sur la préparation locale du message et l'intégration lecteur/expéditeur uniquement après validation des spécifications de sécurité ; aucun faux lien HTTPS ou partage simulé ne doit être ajouté pour activer artificiellement le bouton de partage.
 
 **Garde-fous :** ne pas envoyer photo, message en clair ou code d'accès en clair au serveur ; ne pas activer les routes API métier avant la révision coordonnée des DTO/contrats qui contiennent encore le champ historique `accessCode` ; ne pas présenter les bancs DKG/TOPRF/OPAQUE comme une sécurité de production ; ne pas prétendre que la stéganographie ou la suppression du cache garantit à elle seule confidentialité ou destruction.
 
