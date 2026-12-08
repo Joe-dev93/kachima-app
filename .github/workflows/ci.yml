@@ -11,7 +11,7 @@ permissions:
 jobs:
   verify:
     name: Tests et vérifications TypeScript
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:17
@@ -80,7 +80,7 @@ jobs:
 
   security-lab-toprf:
     name: Banc d'essai TOPRF (Go)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
@@ -102,7 +102,7 @@ jobs:
 
   security-lab-dkg:
     name: Banc d'essai DKG (Go)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
@@ -124,7 +124,7 @@ jobs:
 
   security-lab-libopaque:
     name: Test d'intégration OPAQUE à seuil (C)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Récupérer KACHIMA
         uses: actions/checkout@v4
