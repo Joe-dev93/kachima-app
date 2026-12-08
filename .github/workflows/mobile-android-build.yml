@@ -9,6 +9,7 @@ on:
       - ".github/workflows/mobile-android-build.yml"
   push:
     branches:
+      - main
       - feat/mobile-photo-selection-v1
     paths:
       - "apps/mobile/**"
