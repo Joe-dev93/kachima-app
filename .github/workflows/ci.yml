@@ -60,6 +60,12 @@ jobs:
       - name: Tester l'écran mobile KACHIMA
         run: npm run test --workspace=@kachima/mobile
 
+      - name: Tester le lecteur Web KACHIMA
+        run: npm run test --workspace=@kachima/reader
+
+      - name: Compiler le lecteur Web KACHIMA
+        run: npm run build --workspace=@kachima/reader
+
       - name: Tester le serveur Fastify
         run: npm run test:api
 
