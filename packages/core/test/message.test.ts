@@ -5,6 +5,7 @@ import {
   ACCESS_CODE_LENGTH,
   MESSAGE_TEXT_MAX_CODE_POINTS,
   isAccessCodeFormat,
+  truncateMessageText,
   validateMessageText,
 } from "../src/message.js";
 
@@ -63,4 +64,18 @@ test("rejects malformed access-code formats", () => {
   for (const value of ["", "123", "12345", "12 4", "12a4", "-123", "１２３４"]) {
     assert.equal(isAccessCodeFormat(value), false, value);
   }
+});
+
+test("truncates draft text at 500 Unicode code points without splitting emoji", () => {
+  const input = "😀".repeat(501);
+  const truncated = truncateMessageText(input);
+
+  assert.equal(Array.from(truncated).length, MESSAGE_TEXT_MAX_CODE_POINTS);
+  assert.equal(truncated, "😀".repeat(500));
+  assert.equal(validateMessageText(truncated).valid, true);
+});
+
+test("keeps shorter draft text unchanged", () => {
+  const input = "Été 🌞";
+  assert.equal(truncateMessageText(input), input);
 });
