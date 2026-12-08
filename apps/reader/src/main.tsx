@@ -1,0 +1,1 @@
+import React from "react";import{createRoot}from"react-dom/client";import{ReaderApp}from"./ReaderApp";import"./styles.css";const root=document.getElementById("root");if(!root)throw new Error("Lecteur KACHIMA introuvable");createRoot(root).render(<React.StrictMode><ReaderApp/></React.StrictMode>);
