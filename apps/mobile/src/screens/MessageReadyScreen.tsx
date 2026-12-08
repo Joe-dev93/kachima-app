@@ -12,6 +12,7 @@ import {
 import {
   MESSAGE_TEXT_MAX_CODE_POINTS,
   validateMessageText,
+  truncateMessageText,
 } from "@kachima/core";
 
 export type MessageReadyScreenProps = {
@@ -40,7 +41,7 @@ export function MessageReadyScreen({
 
   const handleMessageChange = (value: string) => {
     onMessageTextChange(
-      Array.from(value).slice(0, MESSAGE_TEXT_MAX_CODE_POINTS).join(""),
+      truncateMessageText(value),
     );
   };
 
