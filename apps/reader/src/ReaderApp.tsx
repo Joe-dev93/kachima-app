@@ -7,11 +7,11 @@ type SelectedImage = {
 };
 
 function getImageError(reason: string): string {
-  if (reason === "missing") return "Aucune image sélectionnée."; 
+  if (reason === "missing") return "Aucune image sélectionnée.";
   if (reason === "unsupported-type") {
     return "Format non accepté. Choisissez un fichier JPEG, PNG ou WebP.";
   }
-  return "Image vide ou supérieure à 15 Mo."; 
+  return "Image vide ou supérieure à 15 Mo.";
 }
 
 export function ReaderApp() {
@@ -58,24 +58,26 @@ export function ReaderApp() {
       <section>
         <label>ESPACE DESTINATAIRE</label>
         <h1>Lire un message</h1>
-        <p>
+        <p role={reference ? undefined : "alert"}>
           {reference
             ? "Référence reçue. Elle identifie le message mais ne donne pas l’autorisation de le lire."
-            : "Lien sans référence KACHIMA valide."}
+            : "Lien sans référence KACHIMA valide. Vérifiez le lien reçu avant de continuer."}
         </p>
 
-        <label className="upload" htmlFor="photo">
-          ＋
-          <strong>Sélectionner la photo reçue</strong>
-          <small>JPEG, PNG ou WebP · 15 Mo maximum</small>
-          <input
-            ref={inputRef}
-            id="photo"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={handleChooseImage}
-          />
-        </label>
+        {reference ? (
+          <label className="upload" htmlFor="photo">
+            ＋
+            <strong>Sélectionner la photo reçue</strong>
+            <small>JPEG, PNG ou WebP · 15 Mo maximum</small>
+            <input
+              ref={inputRef}
+              id="photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleChooseImage}
+            />
+          </label>
+        ) : null}
 
         {error ? <p role="alert">{error}</p> : null}
 
