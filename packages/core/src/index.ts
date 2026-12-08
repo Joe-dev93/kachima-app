@@ -1,2 +1,2 @@
-export * from "./message.js";
-export * from "./message-lifecycle.js";
+export * from "./message";
+export * from "./message-lifecycle";
