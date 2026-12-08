@@ -1,1 +1,114 @@
-import{useEffect,useState}from"react";import{getMessageReference,validateReaderImage}from"./lib/reader";export function ReaderApp(){const ref=getMessageReference(location.pathname);const[image,setImage]=useState<{file:File;url:string}>();const[error,setError]=useState("");useEffect(()=>()=>{if(image?.url)URL.revokeObjectURL(image.url)},[image?.url]);function choose(e:React.ChangeEvent<HTMLInputElement>){const f=e.currentTarget.files?.[0],v=validateReaderImage(f);if(!v.valid){setError(v.reason==="missing"?"Aucune image.":v.reason==="unsupported-type"?"Format non accepté.":"Image supérieure à 15 Mo ou vide.");setImage(undefined);e.currentTarget.value="";return;}setError("");setImage({file:f!,url:URL.createObjectURL(f!)});}return <main className="shell"><header><b>KACHIMA</b><small>LA CONFIDENTIALITÉ EN IMAGE</small></header><section><label>ESPACE DESTINATAIRE</label><h1>Lire un message</h1><p>{ref?"Référence reçue. Elle identifie le message mais ne donne pas l’autorisation de le lire.":"Lien sans référence KACHIMA valide."}</p><label className="upload" htmlFor="photo">＋<strong>Sélectionner la photo reçue</strong><small>JPEG, PNG ou WebP · 15 Mo maximum</small><input id="photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={choose}/></label>{error&&<p role="alert">{error}</p>}{image&&<div><img src={image.url} alt="Aperçu local de la photo"/><p>{image.file.name}</p><button onClick={()=>setImage(undefined)}>Retirer cette photo</button></div>}<aside><strong>Lecteur en cours de construction</strong><p>La photo reste dans ce navigateur et n’est pas envoyée à un serveur par cette étape.</p><p>La vérification du code, l’autorisation serveur et le déchiffrement ne sont pas activés. Aucun code n’est demandé et aucun contenu secret n’est affiché.</p></aside></section><footer>Sans stockage de la photo sur les serveurs KACHIMA à cette étape.</footer></main>}
+import { useEffect, useRef, useState } from "react";
+import {
+  getMessageReference,
+  validateReaderImage,
+} from "./lib/reader";
+
+type SelectedImage = {
+  file: File;
+  url: string;
+};
+
+export function ReaderApp() {
+  const reference = getMessageReference(window.location.pathname);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [image, setImage] = useState<SelectedImage>();
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (image?.url) URL.revokeObjectURL(image.url);
+    };
+  }, [image?.url]);
+
+  function handleChooseImage(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    const validation = validateReaderImage(file);
+
+    if (!validation.valid) {
+      setError(
+        validation.reason === "missing"
+          ? "Aucune image sélectionnée."
+          : validation.reason === "unsupported-type"
+            ? "Format non accepté. Choisissez un fichier JPEG, PNG ou WebP."
+            : "Image vide ou supérieure à 15 Mo.",
+      );
+      setImage(undefined);
+      event.currentTarget.value = "";
+      return;
+    }
+
+    setError("");
+    setImage({
+      file: file!,
+      url: URL.createObjectURL(file!),
+    });
+  }
+
+  function handleRemoveImage() {
+    setImage(undefined);
+    setError("");
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  return (
+    <main className="shell">
+      <header>
+        <b>KACHIMA</b>
+        <small>LA CONFIDENTIALITÉ EN IMAGE</small>
+      </header>
+
+      <section>
+        <label>ESPACE DESTINATAIRE</label>
+        <h1>Lire un message</h1>
+        <p>
+          {reference
+            ? "Référence reçue. Elle identifie le message mais ne donne pas l’autorisation de le lire."
+            : "Lien sans référence KACHIMA valide."}
+        </p>
+
+        <label className="upload" htmlFor="photo">
+          ＋
+          <strong>Sélectionner la photo reçue</strong>
+          <small>JPEG, PNG ou WebP · 15 Mo maximum</small>
+          <input
+            ref={inputRef}
+            id="photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleChooseImage}
+          />
+        </label>
+
+        {error ? <p role="alert">{error}</p> : null}
+
+        {image ? (
+          <div>
+            <img src={image.url} alt="Aperçu local de la photo reçue" />
+            <p>{image.file.name}</p>
+            <button type="button" onClick={handleRemoveImage}>
+              Retirer cette photo
+            </button>
+          </div>
+        ) : null}
+
+        <aside>
+          <strong>Lecteur en cours de construction</strong>
+          <p>
+            La photo reste dans ce navigateur et n’est pas envoyée à un serveur
+            par cette étape.
+          </p>
+          <p>
+            La vérification du code, l’autorisation serveur et le déchiffrement
+            ne sont pas activés. Aucun code n’est demandé et aucun contenu
+            secret n’est affiché.
+          </p>
+        </aside>
+      </section>
+
+      <footer>
+        Sans stockage de la photo sur les serveurs KACHIMA à cette étape.
+      </footer>
+    </main>
+  );
+}
