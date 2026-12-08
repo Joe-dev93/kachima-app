@@ -52,7 +52,41 @@ jobs:
         working-directory: apps/mobile
         run: CI=1 npx expo prebuild --platform android
 
-      - name: Compiler l’APK de test
+      - name: Activer l’intégration du bundle JavaScript dans l’APK debug
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("apps/mobile/android/app/build.gradle")
+          source = path.read_text(encoding="utf-8")
+          marker = "react {\n"
+
+          if source.count(marker) != 1:
+              raise SystemExit("Bloc react { introuvable ou ambigu dans build.gradle")
+
+          # Expo may already generate this setting. Force the debug variant to
+          # be non-debuggable so the React Native Gradle plugin bundles JS.
+          pattern = r"(?m)^(\s*)debuggableVariants\s*=\s*\[[^\]]*\]\s*$"
+          source, replacements = re.subn(
+              pattern,
+              r"\1debuggableVariants = []",
+              source,
+              count=1,
+          )
+
+          if replacements == 0:
+              source = source.replace(
+                  marker,
+                  marker + "    // Package the JavaScript bundle in the debug APK for standalone installation.\n"
+                  + "    debuggableVariants = []\n",
+                  1,
+              )
+
+          path.write_text(source, encoding="utf-8")
+          PY
+
+      - name: Compiler l’APK de test autonome
         working-directory: apps/mobile/android
         run: ./gradlew assembleDebug
 
