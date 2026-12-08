@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  getMessageReference,
-  validateReaderImage,
-} from "./lib/reader";
+import { getMessageReference, validateReaderImage } from "./lib/reader";
 
 type SelectedImage = {
   file: File;
   url: string;
 };
+
+function getImageError(reason: string): string {
+  if (reason === "missing") return "Aucune image sélectionnée."; 
+  if (reason === "unsupported-type") {
+    return "Format non accepté. Choisissez un fichier JPEG, PNG ou WebP.";
+  }
+  return "Image vide ou supérieure à 15 Mo."; 
+}
 
 export function ReaderApp() {
   const reference = getMessageReference(window.location.pathname);
@@ -26,23 +31,15 @@ export function ReaderApp() {
     const validation = validateReaderImage(file);
 
     if (!validation.valid) {
-      setError(
-        validation.reason === "missing"
-          ? "Aucune image sélectionnée."
-          : validation.reason === "unsupported-type"
-            ? "Format non accepté. Choisissez un fichier JPEG, PNG ou WebP."
-            : "Image vide ou supérieure à 15 Mo.",
-      );
+      setError(getImageError(validation.reason));
       setImage(undefined);
       event.currentTarget.value = "";
       return;
     }
 
+    if (!file) return;
     setError("");
-    setImage({
-      file: file!,
-      url: URL.createObjectURL(file!),
-    });
+    setImage({ file, url: URL.createObjectURL(file) });
   }
 
   function handleRemoveImage() {
