@@ -100,3 +100,31 @@ test("le fichier temporaire partiel est supprimé si la copie locale échoue", a
   assert.match(source, /if \(destination\?\.exists\) destination\.delete\(\)/);
   assert.match(source, /A failed copy may leave a partial cache file/);
 });
+
+
+test("le suivi de sélection invalide les réponses asynchrones obsolètes", async () => {
+  const { createSelectionRequestTracker } = await import(
+    "../src/services/selectionRequest"
+  );
+  const tracker = createSelectionRequestTracker();
+  const firstRequest = tracker.begin();
+
+  assert.equal(tracker.isCurrent(firstRequest), true);
+
+  const secondRequest = tracker.begin();
+  assert.equal(tracker.isCurrent(firstRequest), false);
+  assert.equal(tracker.isCurrent(secondRequest), true);
+
+  tracker.cancel();
+  assert.equal(tracker.isCurrent(secondRequest), false);
+});
+
+test("l’application annule une sélection en attente au retrait de la photo", async () => {
+  const source = await readFile("App.tsx", "utf8");
+
+  assert.match(source, /createSelectionRequestTracker/);
+  assert.match(source, /selectionRequestRef\.current\.isCurrent\(requestId\)/);
+  assert.match(source, /selectionRequestRef\.current\.cancel\(\)/);
+  assert.match(source, /removePartialCopy\(\)/);
+  assert.match(source, /selectingRef\.current/);
+});
