@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { SafeAreaView, StatusBar, StyleSheet } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { File, Paths } from "expo-file-system";
+import { File, FileMode, Paths } from "expo-file-system";
 import { MessageReadyContainer } from "./src/containers/MessageReadyContainer";
-import { validatePhotoAsset } from "./src/services/photoSelection";
+import {
+  hasValidPhotoSignature,
+  validatePhotoAsset,
+} from "./src/services/photoSelection";
 import { createSelectionRequestTracker } from "./src/services/selectionRequest";
 
 type SelectedPhoto = {
@@ -89,6 +92,24 @@ export default function App() {
         mimeType: asset.mimeType,
         sizeBytes: asset.fileSize ?? sourceFile.size,
       });
+
+      // Read only the header, not the complete photo, before accepting it.
+      const headerHandle = sourceFile.open(FileMode.ReadOnly);
+      let header: Uint8Array;
+      try {
+        header = await headerHandle.readBytes(12);
+      } finally {
+        headerHandle.close();
+      }
+
+      if (!selectionRequestRef.current.isCurrent(requestId)) return;
+
+      if (!hasValidPhotoSignature(validated.mimeType, header)) {
+        setSelectionError(
+          "Le contenu du fichier ne correspond pas à une image JPEG, PNG ou WebP valide.",
+        );
+        return;
+      }
 
       destination = new File(
         Paths.cache,
