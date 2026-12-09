@@ -8,6 +8,7 @@ import {
   READER_LOCAL_PREVIEW_DURATION_MS,
   validateReaderImage,
   validateReaderImageContent,
+  validateReaderImageDecoded,
 } from "../src/lib/reader";
 
 test("extrait une référence depuis la route destinataire", () => {
@@ -117,9 +118,55 @@ test("retire l’ancienne image dès le début d’une nouvelle validation", asy
     source.indexOf("function handleStartTimedPreview"),
   );
   const clearIndex = handler.indexOf("setImage(undefined)");
-  const validationIndex = handler.indexOf("await validateReaderImageContent(file)");
+  const validationIndex = handler.indexOf("await validateReaderImageDecoded(");
 
   assert.notEqual(clearIndex, -1);
   assert.notEqual(validationIndex, -1);
   assert.ok(clearIndex < validationIndex);
+});
+
+test("rejette une image tronquée après une tentative réelle de décodage", async () => {
+  const file = new File(
+    [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+    "truncated.png",
+    { type: "image/png" },
+  );
+  let decodeCalled = false;
+
+  const result = await validateReaderImageDecoded(file, async () => {
+    decodeCalled = true;
+    throw new Error("decoder rejected truncated image");
+  });
+
+  assert.equal(decodeCalled, true);
+  assert.deepEqual(result, { valid: false, reason: "invalid-content" });
+});
+
+test("libère la ressource décodée après validation", async () => {
+  const file = new File(
+    [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+    "valid.png",
+    { type: "image/png" },
+  );
+  let closed = false;
+
+  const result = await validateReaderImageDecoded(file, async () => ({
+    close: () => { closed = true; },
+  }));
+
+  assert.deepEqual(result, { valid: true });
+  assert.equal(closed, true);
+});
+
+test("ne tente pas de décoder un fichier dont la signature est invalide", async () => {
+  const file = new File(["not an image"], "invalid.png", { type: "image/png" });
+  let decodeCalled = false;
+
+  const result = await validateReaderImageDecoded(file, async () => {
+    decodeCalled = true;
+    return {};
+  });
+
+  assert.equal(decodeCalled, false);
+  assert.deepEqual(result, { valid: false, reason: "invalid-content" });
 });

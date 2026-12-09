@@ -4,7 +4,7 @@ import {
   getMessageReference,
   getRemainingPreviewSeconds,
   READER_LOCAL_PREVIEW_DURATION_MS,
-  validateReaderImageContent,
+  validateReaderImageDecoded,
 } from "./lib/reader";
 
 type SelectedImage = {
@@ -79,7 +79,10 @@ export function ReaderApp() {
     setIsValidating(true);
 
     try {
-      const validation = await validateReaderImageContent(file);
+      const validation = await validateReaderImageDecoded(
+        file,
+        (source) => createImageBitmap(source),
+      );
       if (!selectionRequestRef.current.isCurrent(requestId)) return;
 
       if (!validation.valid) {
@@ -153,7 +156,7 @@ export function ReaderApp() {
         ) : null}
 
         {isValidating ? (
-          <p role="status" aria-live="polite">Vérification du format de l’image…</p>
+          <p role="status" aria-live="polite">Vérification et décodage de l’image…</p>
         ) : null}
         {error ? <p id="image-error" role="alert">{error}</p> : null}
 

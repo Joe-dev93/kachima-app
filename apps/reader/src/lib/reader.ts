@@ -19,6 +19,9 @@ export type ImageValidation =
       reason: "missing" | "unsupported-type" | "too-large" | "invalid-content";
     };
 
+export type DecodedImageResource = { close?: () => void };
+export type ImageDecoder = (file: Blob) => Promise<DecodedImageResource>;
+
 /**
  * Extracts one opaque reference from the exact /read/:reference route.
  * A reference identifies a message; it does not authorize access to it.
@@ -106,4 +109,27 @@ export async function validateReaderImageContent(
   return isJpeg || isPng || isWebp
     ? { valid: true }
     : { valid: false, reason: "invalid-content" };
+}
+
+/**
+ * Performs a real browser image decode after metadata and signature checks.
+ * The decoder is injected so the validation logic remains testable in Node.
+ * Decoded resources are always released, including when decoding fails.
+ */
+export async function validateReaderImageDecoded(
+  file: File | undefined,
+  decodeImage: ImageDecoder,
+): Promise<ImageValidation> {
+  const signatureValidation = await validateReaderImageContent(file);
+  if (!signatureValidation.valid || !file) return signatureValidation;
+
+  let decoded: DecodedImageResource | undefined;
+  try {
+    decoded = await decodeImage(file);
+    return { valid: true };
+  } catch {
+    return { valid: false, reason: "invalid-content" };
+  } finally {
+    decoded?.close?.();
+  }
 }
