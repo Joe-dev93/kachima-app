@@ -87,6 +87,7 @@ export function MessageReadyScreen({
 
       <Pressable
         accessibilityRole="button"
+        accessibilityState={{ disabled: isSelectingPhoto, busy: isSelectingPhoto }}
         disabled={isSelectingPhoto}
         onPress={onSelectPhoto}
         style={({ pressed }) => [
@@ -130,6 +131,7 @@ export function MessageReadyScreen({
         </Text>
         <TextInput
           accessibilityLabel="Texte du message secret"
+          accessibilityHint="Maximum 500 points de code Unicode. Le brouillon reste en mémoire locale."
           multiline
           value={messageText}
           onChangeText={handleMessageChange}
@@ -139,7 +141,7 @@ export function MessageReadyScreen({
           textAlignVertical="top"
           testID="secret-message-input"
         />
-        <View style={styles.counterRow}>
+        <View style={styles.counterRow} accessibilityLiveRegion="polite">
           <Text style={styles.counterText}>
             {codePoints} / {MESSAGE_TEXT_MAX_CODE_POINTS}
           </Text>
@@ -177,6 +179,7 @@ export function MessageReadyScreen({
 
       <Pressable
         accessibilityRole="button"
+        accessibilityState={{ disabled: !onShare }}
         disabled={!onShare}
         onPress={onShare}
         style={[styles.shareButton, !onShare && styles.buttonDisabled]}
