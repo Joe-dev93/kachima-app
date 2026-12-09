@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
   getMessageReference,
+  getRemainingPreviewSeconds,
+  READER_LOCAL_PREVIEW_DURATION_MS,
   validateReaderImageContent,
 } from "./lib/reader";
 
@@ -27,12 +29,34 @@ export function ReaderApp() {
   const [image, setImage] = useState<SelectedImage>();
   const [error, setError] = useState("");
   const [isValidating, setIsValidating] = useState(false);
+  const [previewStartedAt, setPreviewStartedAt] = useState<number>();
+  const [remainingPreviewSeconds, setRemainingPreviewSeconds] = useState(15);
 
   useEffect(() => {
     return () => {
       if (image?.url) URL.revokeObjectURL(image.url);
     };
   }, [image?.url]);
+
+  useEffect(() => {
+    if (previewStartedAt === undefined) return;
+
+    const endsAt = previewStartedAt + READER_LOCAL_PREVIEW_DURATION_MS;
+    const intervalId = window.setInterval(() => {
+      const remaining = getRemainingPreviewSeconds(endsAt, Date.now());
+      setRemainingPreviewSeconds(remaining);
+
+      if (remaining === 0) {
+        setPreviewStartedAt(undefined);
+        setRemainingPreviewSeconds(15);
+        setImage(undefined);
+        if (inputRef.current) inputRef.current.value = "";
+      }
+    }, 250);
+
+    return () => window.clearInterval(intervalId);
+  }, [previewStartedAt]);
+
 
   async function handleChooseImage(
     event: React.ChangeEvent<HTMLInputElement>,
@@ -42,6 +66,8 @@ export function ReaderApp() {
     const requestId = ++selectionRequestRef.current;
 
     setError("");
+    setPreviewStartedAt(undefined);
+    setRemainingPreviewSeconds(15);
     setIsValidating(true);
 
     try {
@@ -69,8 +95,16 @@ export function ReaderApp() {
     }
   }
 
+  function handleStartTimedPreview() {
+    if (!image || previewStartedAt !== undefined) return;
+    setRemainingPreviewSeconds(15);
+    setPreviewStartedAt(Date.now());
+  }
+
   function handleRemoveImage() {
     selectionRequestRef.current += 1;
+    setPreviewStartedAt(undefined);
+    setRemainingPreviewSeconds(15);
     setImage(undefined);
     setError("");
     setIsValidating(false);
@@ -117,11 +151,24 @@ export function ReaderApp() {
 
         {image ? (
           <div>
-            <img src={image.url} alt="Aperçu local de la photo reçue" />
-            <p>Photo sélectionnée et vérifiée localement.</p>
-            <button type="button" onClick={handleRemoveImage}>
-              Retirer cette photo
-            </button>
+            {previewStartedAt === undefined ? (
+              <>
+                <p>Photo sélectionnée et vérifiée localement.</p>
+                <button type="button" onClick={handleStartTimedPreview}>
+                  Afficher l’aperçu pendant 15 secondes
+                </button>
+              </>
+            ) : (
+              <>
+                <img src={image.url} alt="Aperçu local temporaire de la photo reçue" />
+                <p role="status" aria-live="polite">
+                  Aperçu temporaire : {remainingPreviewSeconds} seconde(s) restante(s).
+                </p>
+                <button type="button" onClick={handleRemoveImage}>
+                  Arrêter l’aperçu
+                </button>
+              </>
+            )}
           </div>
         ) : null}
 
@@ -135,6 +182,10 @@ export function ReaderApp() {
             La vérification du code, l’autorisation serveur et le déchiffrement
             ne sont pas activés. Aucun code n’est demandé et aucun contenu
             secret n’est affiché.
+          </p>
+          <p>
+            L’aperçu de 15 secondes est une simulation locale de l’interface :
+            il ne déchiffre aucun message et ne garantit pas l’effacement de la mémoire.
           </p>
         </aside>
       </section>
