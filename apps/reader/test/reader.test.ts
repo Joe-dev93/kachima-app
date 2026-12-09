@@ -108,3 +108,18 @@ test("le lecteur masque l’aperçu à la fin et précise les limites de la simu
   assert.match(source, /URL\.revokeObjectURL/);
   assert.match(source, /ne garantit pas l’effacement de la mémoire/);
 });
+
+
+test("retire l’ancienne image dès le début d’une nouvelle validation", async () => {
+  const source = await readFile("src/ReaderApp.tsx", "utf8");
+  const handler = source.slice(
+    source.indexOf("async function handleChooseImage"),
+    source.indexOf("function handleStartTimedPreview"),
+  );
+  const clearIndex = handler.indexOf("setImage(undefined)");
+  const validationIndex = handler.indexOf("await validateReaderImageContent(file)");
+
+  assert.notEqual(clearIndex, -1);
+  assert.notEqual(validationIndex, -1);
+  assert.ok(clearIndex < validationIndex);
+});
