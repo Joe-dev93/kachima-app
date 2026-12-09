@@ -7,12 +7,15 @@ Application expéditeur Android/iOS basée sur React Native, Expo SDK 58 et Type
 - Sélection d’une photo dans la photothèque Android/iOS.
 - Formats acceptés : JPEG, PNG et WebP.
 - Taille maximale : 15 Mo.
+- Vérification des premiers octets du fichier contre sa signature JPEG, PNG ou WebP déclarée, avant la copie en cache.
 - Copie de la photo dans le cache privé de l’application.
 - Aperçu, remplacement et retrait de la copie temporaire.
 - Rédaction d’un brouillon de message en mémoire, limité à 500 points de code Unicode avec la règle partagée de `@kachima/core`.
 - Nettoyage demandé de la copie cache lors du remplacement, du retrait et du démontage du composant.
 
 Aucune photo ni aucun texte n’est transmis à l’API par ce parcours mobile.
+
+Le contrôle de signature lit uniquement les 12 premiers octets. Il s’agit d’une vérification préliminaire de cohérence du format, pas d’un décodeur complet ni d’une garantie de sécurité.
 
 ## Limites explicites
 
