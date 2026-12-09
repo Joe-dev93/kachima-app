@@ -140,3 +140,14 @@ test("le compteur de message est annoncé et la limite est expliquée aux lecteu
   assert.match(source, /accessibilityState=\{\{ disabled: !onShare \}\}/);
   assert.doesNotMatch(source, /maxLength=/);
 });
+
+
+test("l’application présente le texte comme un brouillon local non chiffré", async () => {
+  const source = await readFile("src/screens/MessageReadyScreen.tsx", "utf8");
+
+  assert.match(source, /Votre brouillon de message/);
+  assert.match(source, /Texte du brouillon de message/);
+  assert.match(source, /n’est pas encore chiffré ni partagé/);
+  assert.match(source, /Partage désactivé : le lecteur HTTPS/);
+  assert.doesNotMatch(source, /Votre message secret/);
+});
