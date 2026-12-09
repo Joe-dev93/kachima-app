@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { SafeAreaView, StatusBar, StyleSheet } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { File, Paths } from "expo-file-system";
 import { MessageReadyContainer } from "./src/containers/MessageReadyContainer";
 import { validatePhotoAsset } from "./src/services/photoSelection";
+import { createSelectionRequestTracker } from "./src/services/selectionRequest";
 
 type SelectedPhoto = {
   uri: string;
@@ -16,6 +17,8 @@ export default function App() {
   const [messageText, setMessageText] = useState("");
   const [selectionError, setSelectionError] = useState<string | undefined>();
   const [isSelectingPhoto, setIsSelectingPhoto] = useState(false);
+  const selectionRequestRef = useRef(createSelectionRequestTracker());
+  const selectingRef = useRef(false);
 
   useEffect(() => {
     const uri = photo?.uri;
@@ -30,16 +33,31 @@ export default function App() {
     };
   }, [photo?.uri]);
 
-  const handleSelectPhoto = async () => {
-    if (isSelectingPhoto) return;
+  useEffect(() => {
+    return () => selectionRequestRef.current.cancel();
+  }, []);
 
+  const handleSelectPhoto = async () => {
+    if (selectingRef.current) return;
+
+    selectingRef.current = true;
+    const requestId = selectionRequestRef.current.begin();
     setIsSelectingPhoto(true);
     setSelectionError(undefined);
     let destination: File | undefined;
 
+    const removePartialCopy = () => {
+      try {
+        if (destination?.exists) destination.delete();
+      } catch {
+        // Do not expose local file paths or native filesystem errors.
+      }
+    };
+
     try {
       const permission =
         await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!selectionRequestRef.current.isCurrent(requestId)) return;
 
       if (!permission.granted) {
         setSelectionError(
@@ -56,6 +74,7 @@ export default function App() {
         exif: false,
         base64: false,
       });
+      if (!selectionRequestRef.current.isCurrent(requestId)) return;
 
       if (result.canceled || !result.assets?.[0]) return;
 
@@ -78,6 +97,11 @@ export default function App() {
 
       await sourceFile.copy(destination);
 
+      if (!selectionRequestRef.current.isCurrent(requestId)) {
+        removePartialCopy();
+        return;
+      }
+
       if (!destination.exists || !destination.uri.startsWith("file://")) {
         throw new Error("La copie locale de la photo a échoué.");
       }
@@ -88,21 +112,25 @@ export default function App() {
         sizeBytes: validated.sizeBytes,
       });
     } catch {
-      // A failed copy may leave a partial cache file; remove it best-effort.
-      try {
-        if (destination?.exists) destination.delete();
-      } catch {
-        // Do not expose local file paths or native filesystem errors.
+      removePartialCopy();
+      if (selectionRequestRef.current.isCurrent(requestId)) {
+        setSelectionError(
+          "Impossible de sélectionner ou de copier cette photo. Choisissez une autre image et réessayez.",
+        );
       }
-      setSelectionError(
-        "Impossible de sélectionner ou de copier cette photo. Choisissez une autre image et réessayez.",
-      );
     } finally {
-      setIsSelectingPhoto(false);
+      if (selectionRequestRef.current.isCurrent(requestId)) {
+        selectingRef.current = false;
+        setIsSelectingPhoto(false);
+      }
     }
   };
 
   const handleRemovePhoto = () => {
+    selectionRequestRef.current.cancel();
+    selectingRef.current = false;
+    setIsSelectingPhoto(false);
+
     if (photo) {
       try {
         const temporaryFile = new File(photo.uri);
