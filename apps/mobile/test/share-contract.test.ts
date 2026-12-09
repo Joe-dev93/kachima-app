@@ -61,7 +61,7 @@ test("l’application copie la photo dans le cache local sans l’envoyer au ser
   assert.match(source, /new File\(\s*Paths\.cache/);
   assert.match(source, /sourceFile\.copy\(destination\)/);
   assert.match(source, /validatePhotoAsset/);
-  assert.match(source, /setMessageText\(""\)/);
+  assert.ok(source.includes('setMessageText("");'));
   assert.doesNotMatch(source, /fetch\(|axios|upload/i);
 });
 
@@ -87,7 +87,16 @@ test("le conteneur garde le partage désactivé tant que le lecteur réel n’ex
   const source = await readFile("src/containers/MessageReadyContainer.tsx", "utf8");
 
   assert.match(source, /shareMessage/);
-  assert.match(source, /const readerUrl: string \| undefined = undefined/);
+  assert.ok(source.includes("const readerUrl: string | undefined = undefined"));
   assert.match(source, /canShare/);
   assert.match(source, /onMessageTextChange/);
+});
+
+test("le fichier temporaire partiel est supprimé si la copie locale échoue", async () => {
+  const source = await readFile("App.tsx", "utf8");
+
+  assert.match(source, /let destination: File \| undefined/);
+  assert.match(source, /destination = new File\(/);
+  assert.match(source, /if \(destination\?\.exists\) destination\.delete\(\)/);
+  assert.match(source, /A failed copy may leave a partial cache file/);
 });

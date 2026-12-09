@@ -35,6 +35,7 @@ export default function App() {
 
     setIsSelectingPhoto(true);
     setSelectionError(undefined);
+    let destination: File | undefined;
 
     try {
       const permission =
@@ -70,7 +71,7 @@ export default function App() {
         sizeBytes: asset.fileSize ?? sourceFile.size,
       });
 
-      const destination = new File(
+      destination = new File(
         Paths.cache,
         "kachima-photo-" + Date.now() + "." + validated.extension,
       );
@@ -86,8 +87,13 @@ export default function App() {
         mimeType: validated.mimeType,
         sizeBytes: validated.sizeBytes,
       });
-
     } catch {
+      // A failed copy may leave a partial cache file; remove it best-effort.
+      try {
+        if (destination?.exists) destination.delete();
+      } catch {
+        // Do not expose local file paths or native filesystem errors.
+      }
       setSelectionError(
         "Impossible de sélectionner ou de copier cette photo. Choisissez une autre image et réessayez.",
       );
