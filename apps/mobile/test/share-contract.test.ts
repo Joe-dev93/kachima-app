@@ -87,7 +87,7 @@ test("le conteneur garde le partage désactivé tant que le lecteur réel n’ex
   const source = await readFile("src/containers/MessageReadyContainer.tsx", "utf8");
 
   assert.match(source, /shareMessage/);
-  assert.match(source, /const readerUrl: string \\| undefined = undefined/);
+  assert.ok(source.includes("const readerUrl: string | undefined = undefined"));
   assert.match(source, /canShare/);
   assert.match(source, /onMessageTextChange/);
 });
