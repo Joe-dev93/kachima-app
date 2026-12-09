@@ -124,14 +124,14 @@ export function MessageReadyScreen({
       ) : null}
 
       <View style={styles.composerCard}>
-        <Text style={styles.statusTitle}>Votre message secret</Text>
+        <Text style={styles.statusTitle}>Votre brouillon de message</Text>
         <Text style={styles.statusText}>
-          Rédigez un message de 500 caractères Unicode maximum. Le texte reste
-          uniquement dans la mémoire de l’application à ce stade.
+          Rédigez un brouillon de 500 points de code Unicode maximum. Le texte
+          reste uniquement en mémoire locale ; il n’est pas encore chiffré ni partagé.
         </Text>
         <TextInput
-          accessibilityLabel="Texte du message secret"
-          accessibilityHint="Maximum 500 points de code Unicode. Le brouillon reste en mémoire locale."
+          accessibilityLabel="Texte du brouillon de message"
+          accessibilityHint="Maximum 500 points de code Unicode. Le brouillon reste en mémoire locale et n’est pas encore chiffré."
           multiline
           value={messageText}
           onChangeText={handleMessageChange}
@@ -180,6 +180,11 @@ export function MessageReadyScreen({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ disabled: !onShare }}
+        accessibilityHint={
+          onShare
+            ? "Ouvre le menu de partage du téléphone."
+            : "Partage désactivé : le lecteur HTTPS et la création du message chiffré ne sont pas encore raccordés."
+        }
         disabled={!onShare}
         onPress={onShare}
         style={[styles.shareButton, !onShare && styles.buttonDisabled]}
