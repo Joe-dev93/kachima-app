@@ -1,4 +1,10 @@
 export const READER_IMAGE_MAX_BYTES = 15 * 1024 * 1024;
+export const READER_LOCAL_PREVIEW_DURATION_MS = 15_000;
+
+export function getRemainingPreviewSeconds(endsAt: number, now: number): number {
+  if (!Number.isFinite(endsAt) || !Number.isFinite(now)) return 0;
+  return Math.max(0, Math.ceil((endsAt - now) / 1000));
+}
 
 const SUPPORTED_IMAGE_TYPES = new Set([
   "image/jpeg",

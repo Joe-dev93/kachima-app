@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   getMessageReference,
+  getRemainingPreviewSeconds,
   READER_IMAGE_MAX_BYTES,
+  READER_LOCAL_PREVIEW_DURATION_MS,
   validateReaderImage,
   validateReaderImageContent,
 } from "../src/lib/reader";
@@ -82,4 +85,26 @@ test("ne lit pas le contenu si les métadonnées sont déjà invalides", async (
     valid: false,
     reason: "unsupported-type",
   });
+});
+
+
+test("le compte à rebours de l’aperçu local dure exactement 15 secondes", () => {
+  const endsAt = READER_LOCAL_PREVIEW_DURATION_MS;
+
+  assert.equal(endsAt, 15_000);
+  assert.equal(getRemainingPreviewSeconds(endsAt, 0), 15);
+  assert.equal(getRemainingPreviewSeconds(endsAt, 1_001), 14);
+  assert.equal(getRemainingPreviewSeconds(endsAt, 14_001), 1);
+  assert.equal(getRemainingPreviewSeconds(endsAt, 15_000), 0);
+  assert.equal(getRemainingPreviewSeconds(Number.NaN, 0), 0);
+});
+
+test("le lecteur masque l’aperçu à la fin et précise les limites de la simulation", async () => {
+  const source = await readFile("src/ReaderApp.tsx", "utf8");
+
+  assert.match(source, /Afficher l’aperçu pendant 15 secondes/);
+  assert.match(source, /getRemainingPreviewSeconds/);
+  assert.match(source, /setImage\(undefined\)/);
+  assert.match(source, /URL\.revokeObjectURL/);
+  assert.match(source, /ne garantit pas l’effacement de la mémoire/);
 });
