@@ -74,6 +74,8 @@ export function ReaderApp() {
     setError("");
     setPreviewStartedAt(undefined);
     setRemainingPreviewSeconds(15);
+    // Do not leave a previously selected image available while a new file is checked.
+    setImage(undefined);
     setIsValidating(true);
 
     try {
