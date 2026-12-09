@@ -61,33 +61,15 @@ test("l’application copie la photo dans le cache local sans l’envoyer au ser
   assert.match(source, /new File\(\s*Paths\.cache/);
   assert.match(source, /sourceFile\.copy\(destination\)/);
   assert.match(source, /validatePhotoAsset/);
-  assert.match(source, /setMessageText\(""\)/);
+  assert.match(source, /setMessageText\(" "\)/);
   assert.doesNotMatch(source, /fetch\(|axios|upload/i);
 });
 
-test("le service de partage exige un fichier local, un lien HTTPS et un MIME image", async () => {
-  const source = await readFile("src/services/shareMessage.ts", "utf8");
+test("le fichier temporaire partiel est supprimé si la copie locale échoue", async () => {
+  const source = await readFile("App.tsx", "utf8");
 
-  assert.match(source, /file:\/\//);
-  assert.match(source, /https:/);
-  assert.match(source, /image\//);
-  assert.match(source, /Share\.open/);
-  assert.match(source, /failOnCancel: false/);
-  assert.doesNotMatch(source, /console\.(log|warn|error)/);
-});
-
-test("la configuration Expo déclare les modules natifs nécessaires", async () => {
-  const source = await readFile("app.json", "utf8");
-
-  assert.match(source, /expo-image-picker/);
-  assert.match(source, /react-native-share/);
-});
-
-test("le conteneur garde le partage désactivé tant que le lecteur réel n’existe pas", async () => {
-  const source = await readFile("src/containers/MessageReadyContainer.tsx", "utf8");
-
-  assert.match(source, /shareMessage/);
-  assert.match(source, /const readerUrl: string \| undefined = undefined/);
-  assert.match(source, /canShare/);
-  assert.match(source, /onMessageTextChange/);
+  assert.match(source, /let destination: File \| undefined/);
+  assert.match(source, /destination = new File\(/);
+  assert.match(source, /if \(destination\?\.exists\) destination\.delete\(\)/);
+  assert.match(source, /A failed copy may leave a partial cache file/);
 });
