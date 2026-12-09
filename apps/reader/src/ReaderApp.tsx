@@ -63,7 +63,7 @@ export function ReaderApp() {
       if (!file) return;
       setImage({ file, url: URL.createObjectURL(file) });
     } catch {
-      if (requestId !== selectionRequestRef.current) return;
+      if (!selectionRequestRef.current.isCurrent(requestId)) return;
       setError("Impossible de vérifier ce fichier. Choisissez une autre image.");
       setImage(undefined);
       input.value = "";
