@@ -61,7 +61,7 @@ test("l’application copie la photo dans le cache local sans l’envoyer au ser
   assert.match(source, /new File\(\s*Paths\.cache/);
   assert.match(source, /sourceFile\.copy\(destination\)/);
   assert.match(source, /validatePhotoAsset/);
-  assert.match(source, /setMessageText\(" "\)/);
+  assert.ok(source.includes('setMessageText("");'));
   assert.doesNotMatch(source, /fetch\(|axios|upload/i);
 });
 
