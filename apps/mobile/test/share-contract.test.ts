@@ -129,3 +129,14 @@ test("l’application annule une sélection en attente au retrait de la photo", 
   assert.match(source, /removePartialCopy\(\)/);
   assert.match(source, /selectingRef\.current/);
 });
+
+
+test("le compteur de message est annoncé et la limite est expliquée aux lecteurs d’écran", async () => {
+  const source = await readFile("src/screens/MessageReadyScreen.tsx", "utf8");
+
+  assert.match(source, /accessibilityHint="Maximum 500 points de code Unicode/);
+  assert.match(source, /accessibilityLiveRegion="polite"/);
+  assert.match(source, /accessibilityState=\{\{ disabled: isSelectingPhoto, busy: isSelectingPhoto \}\}/);
+  assert.match(source, /accessibilityState=\{\{ disabled: !onShare \}\}/);
+  assert.doesNotMatch(source, /maxLength=/);
+});
