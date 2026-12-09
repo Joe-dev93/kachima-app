@@ -1,6 +1,6 @@
 # État de référence du projet KACHIMA
 
-**Dernière vérification :** 9 décembre 2026 à 08:37 (Europe/Paris) — après fusion de la PR #22 et build Android du commit #21 ; HEAD `903432978617cf216127dfe028e664c25377f942`  
+**Dernière vérification :** 9 décembre 2026 à 08:40 (Europe/Paris) — après fusion de la PR #25 ; HEAD `5df99fc3b9a8e21b347ad003757f35c4eeca9b62`  
 **Branche :** `main`  
 **Dernier commit de code de l'API :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
 **Dernier commit du banc d'essai sécurité :** `c54a7e1f5e52b37534baf645461aec685c39455a` — test d'intégration OPAQUE à seuil 2-sur-3 et vérification PIN quatre chiffres.  
@@ -122,6 +122,7 @@ Les lots ci-dessous sont réalisés. Ils ne doivent pas être recommencés sans 
 - **PR #18** — nettoyage best-effort d'une copie photo partielle en cache si la copie échoue : fusionnée, squash `79184798f09e128b206ba91edebe53d19940222a`.
 - **PR #19** — contrôle de la signature binaire JPEG/PNG/WebP avant aperçu dans le lecteur, gestion des validations asynchrones obsolètes et améliorations d'accessibilité : fusionnée le 9 décembre, squash `f31fbbe962a7aa6be37ace1dd0dcde49a73b96f5`.
 - **PR #21** — annulation des sélections photo asynchrones obsolètes dans l'application mobile ; nettoyage best-effort d'une copie terminée après annulation ; correction du scanner de journaux PIN pour distinguer une valeur entière d'une sous-chaîne dans un identifiant hexadécimal : fusionnée le 9 décembre, squash `1266bf55020d497559ce62c29518e9b93f3bdc8a`.
+- **PR #25** — aperçu local temporaire de 15 secondes dans le lecteur Web, compte à rebours accessible et retrait de l'aperçu à l'expiration : fusionnée le 9 décembre, squash `5df99fc3b9a8e21b347ad003757f35c4eeca9b62`.
 
 La CI de la PR #19, run [48258228392](https://github.com/Joe-dev93/kachima-app/actions/runs/48258228392), a réussi sur les quatre jobs. La PR #20 de synchronisation documentaire a également réussi sa CI avant fusion. La PR #21, run [48260041597](https://github.com/Joe-dev93/kachima-app/actions/runs/48260041597), a réussi sur les quatre jobs après correction d'un faux positif dans le contrôle des journaux OPAQUE. La CI post-fusion de `main`, run [48261065386](https://github.com/Joe-dev93/kachima-app/actions/runs/48261065386), est verte sur les quatre jobs.
 
@@ -151,11 +152,12 @@ Le workspace `apps/reader` contient maintenant :
 - la vérification de la signature binaire du fichier avant de créer l'aperçu, en plus du MIME annoncé par le navigateur ;
 - l'annulation logique des validations asynchrones devenues obsolètes lors de sélections rapides ou du retrait ;
 - la révocation de l'URL locale d'aperçu au changement ou démontage ;
-- des tests des signatures prises en charge, des MIME falsifiés et des métadonnées invalides.
+- des tests des signatures prises en charge, des MIME falsifiés et des métadonnées invalides ;
+- un aperçu local simulé de 15 secondes, avec compte à rebours accessible ; à l'expiration, l'image est retirée de l'interface et l'URL objet locale est révoquée.
 
 La vérification de signature est un contrôle préliminaire de format : elle ne remplace pas un parseur d'image complet et n'est pas une fonction cryptographique. La photo choisie reste locale au navigateur à cette étape.
 
-Cette fondation ne constitue **pas encore** un lecteur de message fonctionnel : elle ne vérifie aucun code, ne demande aucune autorisation API, ne transporte ni n'extrait de paquet chiffré, ne déchiffre aucun contenu et n'affiche aucun message secret pendant 15 secondes. Aucun code n'est demandé.
+Cette fondation ne constitue **pas encore** un lecteur de message fonctionnel : elle ne vérifie aucun code, ne demande aucune autorisation API, ne transporte ni n'extrait de paquet chiffré et ne déchiffre aucun contenu. L'aperçu de 15 secondes est une simulation UI sur une image locale, pas l'affichage d'un message secret. Le retrait de l'aperçu et la révocation de l'URL objet ne garantissent pas l'effacement de la mémoire. Aucun code n'est demandé.
 
 ### APK Android et vérification sur téléphone
 
@@ -218,5 +220,8 @@ Le chantier de sécurité reste distinct et bloquant pour le parcours complet : 
 | 2026-12-09 | PR #21 fusionnée : annulation des sélections photo obsolètes et correction du faux positif du scanner de journaux PIN. CI complète 4/4 verte ; build Android sur `main` en cours. | [PR #21](https://github.com/Joe-dev93/kachima-app/pull/21), commit `1266bf55020d497559ce62c29518e9b93f3bdc8a`, CI `48260041597`, CI main `48261065386`, Android `48261065509` |
 
 | 2026-12-09 | PR #22 fusionnée : synchronisation du document central après PR #21. Le build Android du commit #21 a réussi et publié `kachima-android-debug` (~49,9 Mo). | [PR #22](https://github.com/Joe-dev93/kachima-app/pull/22), commit `903432978617cf216127dfe028e664c25377f942`, Android `48261065509` |
+
+| 2026-12-09 | PR #24 fusionnée : mise à jour du document central pour enregistrer le build Android réussi sur `main` (run 48261065509). | [PR #24](https://github.com/Joe-dev93/kachima-app/pull/24), commit `8aa5da3367b6a883bf494c585989cde74bece19d` |
+| 2026-12-09 | PR #25 fusionnée : simulation d'aperçu local de 15 secondes, compte à rebours accessible, retrait à l'expiration et tests associés. CI PR 4/4 verte ; CI post-fusion main en cours. | [PR #25](https://github.com/Joe-dev93/kachima-app/pull/25), commit `5df99fc3b9a8e21b347ad003757f35c4eeca9b62`, CI `48262846689`, CI main `48263433220` |
 
 À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
