@@ -1,6 +1,6 @@
 # État de référence du projet KACHIMA
 
-**Dernière vérification :** 9 décembre 2026 à 08:45 (Europe/Paris) — après fusion de la PR #27 ; HEAD `bf8c51c7f5fc95892c26dbcfa1f81065cbc4990c`  
+**Dernière vérification :** 9 décembre 2026 — après fusion de la PR #30 ; HEAD `0d7304984bcab2dffe915fd8deec813d960b65b0`  
 **Branche :** `main`  
 **Dernier commit de code de l'API :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
 **Dernier commit du banc d'essai sécurité :** `c54a7e1f5e52b37534baf645461aec685c39455a` — test d'intégration OPAQUE à seuil 2-sur-3 et vérification PIN quatre chiffres.  
@@ -124,6 +124,10 @@ Les lots ci-dessous sont réalisés. Ils ne doivent pas être recommencés sans 
 - **PR #21** — annulation des sélections photo asynchrones obsolètes dans l'application mobile ; nettoyage best-effort d'une copie terminée après annulation ; correction du scanner de journaux PIN pour distinguer une valeur entière d'une sous-chaîne dans un identifiant hexadécimal : fusionnée le 9 décembre, squash `1266bf55020d497559ce62c29518e9b93f3bdc8a`.
 - **PR #25** — aperçu local temporaire de 15 secondes dans le lecteur Web, compte à rebours accessible et retrait de l'aperçu à l'expiration : fusionnée le 9 décembre, squash `5df99fc3b9a8e21b347ad003757f35c4eeca9b62`.
 - **PR #27** — amélioration de l'accessibilité du champ de texte et du compteur de 500 points de code Unicode, annonces aux lecteurs d'écran et états accessibles des boutons : fusionnée le 9 décembre, squash `bf8c51c7f5fc95892c26dbcfa1f81065cbc4990c`.
+- **PR #29** — clarification du brouillon mobile : le texte est explicitement présenté comme local et non chiffré ; le partage reste désactivé tant qu'une véritable URL HTTPS de lecteur n'existe pas. Fusionnée le 9 décembre, squash `b5fd3e928ca51df2c5148a264abc5af4b414afdf`.
+- **PR #30** — annulation logique des validations asynchrones d'image devenues obsolètes dans le lecteur Web ; tests couvrant nouvelle sélection, retrait et démontage. Fusionnée le 9 décembre, squash `0d7304984bcab2dffe915fd8deec813d960b65b0`.
+
+La CI de la PR #30, run [48265800175](https://github.com/Joe-dev93/kachima-app/actions/runs/48265800175), a réussi sur les quatre jobs. La CI post-fusion de `main`, run [48272654335](https://github.com/Joe-dev93/kachima-app/actions/runs/48272654335), est en cours de vérification au moment de cette mise à jour.
 
 La CI de la PR #19, run [48258228392](https://github.com/Joe-dev93/kachima-app/actions/runs/48258228392), a réussi sur les quatre jobs. La PR #20 de synchronisation documentaire a également réussi sa CI avant fusion. La PR #21, run [48260041597](https://github.com/Joe-dev93/kachima-app/actions/runs/48260041597), a réussi sur les quatre jobs après correction d'un faux positif dans le contrôle des journaux OPAQUE. La CI post-fusion de `main`, run [48261065386](https://github.com/Joe-dev93/kachima-app/actions/runs/48261065386), est verte sur les quatre jobs.
 
@@ -163,7 +167,7 @@ Cette fondation ne constitue **pas encore** un lecteur de message fonctionnel : 
 
 ### APK Android et vérification sur téléphone
 
-Le workflow Android est configuré pour se déclencher sur les pushes vers `main` lorsque les chemins mobile/core concernés changent. Le build Android sur le commit fusionné PR #21 a réussi : run [48261065509](https://github.com/Joe-dev93/kachima-app/actions/runs/48261065509). Il a publié l'artefact `kachima-android-debug` d'environ 49,9 Mo, disponible jusqu'au 23 décembre 2026. C'est le build de `main` sur le commit `1266bf55020d497559ce62c29518e9b93f3bdc8a`, après annulation des sélections photo obsolètes et correction du scanner PIN OPAQUE.
+Le workflow Android est configuré pour se déclencher sur les pushes vers `main` lorsque les chemins mobile/core concernés changent. Le build Android le plus récent, run [48265960114](https://github.com/Joe-dev93/kachima-app/actions/runs/48265960114), a réussi et publié `kachima-android-debug` (~49,9 Mo), sur le commit `b5fd3e928ca51df2c5148a264abc5af4b414afdf`. La PR #30 ne modifie que le lecteur Web ; le code mobile de cet APK est identique à celui de `main` après PR #30. Le build Android sur le commit fusionné PR #21 a réussi : run [48261065509](https://github.com/Joe-dev93/kachima-app/actions/runs/48261065509). Il a publié l'artefact `kachima-android-debug` d'environ 49,9 Mo, disponible jusqu'au 23 décembre 2026. C'est le build de `main` sur le commit `1266bf55020d497559ce62c29518e9b93f3bdc8a`, après annulation des sélections photo obsolètes et correction du scanner PIN OPAQUE.
 
 L'utilisateur a déjà installé un APK antérieur sur son téléphone Android et confirmé que l'application s'ouvrait correctement. La PR #19 ne modifie que le lecteur Web ; elle ne nécessite donc pas de nouvel APK Android. Le build du commit #18 est le dernier APK vérifié, mais il ne contient pas les changements du lecteur Web.
 
@@ -230,3 +234,6 @@ Le chantier de sécurité reste distinct et bloquant pour le parcours complet : 
 | 2026-12-09 | PR #27 fusionnée : accessibilité du compteur de message, annonce de la limite Unicode et états accessibles des boutons. CI PR 4/4 verte ; build Android PR et CI main en cours. | [PR #27](https://github.com/Joe-dev93/kachima-app/pull/27), commit `bf8c51c7f5fc95892c26dbcfa1f81065cbc4990c`, CI `48263669618`, Android PR `48263669647`, CI main `48264478205`, Android main `48264478305` |
 
 À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
+
+| 2026-12-09 | PR #29 fusionnée : le brouillon texte est présenté explicitement comme local et non chiffré ; le partage reste bloqué sans URL réelle. | [PR #29](https://github.com/Joe-dev93/kachima-app/pull/29), commit `b5fd3e928ca51df2c5148a264abc5af4b414afdf`, CI `48265538352` |
+| 2026-12-09 | PR #30 fusionnée : annulation des validations d'image obsolètes dans le lecteur Web ; trois tests dédiés. CI PR `48265800175` réussie ; CI post-fusion `main` `48272654335` en cours. | [PR #30](https://github.com/Joe-dev93/kachima-app/pull/30), commit `0d7304984bcab2dffe915fd8deec813d960b65b0` |
