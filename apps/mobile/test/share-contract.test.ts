@@ -98,7 +98,8 @@ test("le fichier temporaire partiel est supprimé si la copie locale échoue", a
   assert.match(source, /let destination: File \| undefined/);
   assert.match(source, /destination = new File\(/);
   assert.match(source, /if \(destination\?\.exists\) destination\.delete\(\)/);
-  assert.match(source, /A failed copy may leave a partial cache file/);
+  assert.match(source, /const removePartialCopy = \(\) =>/);
+  assert.match(source, /if \(destination\?\.exists\) destination\.delete\(\)/);
 });
 
 
