@@ -78,3 +78,12 @@ export function validateMessageText(value: string): MessageTextValidation {
 export function isAccessCodeFormat(value: string): value is AccessCode {
   return /^[0-9]{4}$/.test(value);
 }
+
+
+/**
+ * Truncates draft text by Unicode code point, never splitting a surrogate pair.
+ * This is a UI input helper; validation remains a separate operation.
+ */
+export function truncateMessageText(value: string): string {
+  return Array.from(value).slice(0, MESSAGE_TEXT_MAX_CODE_POINTS).join("");
+}
