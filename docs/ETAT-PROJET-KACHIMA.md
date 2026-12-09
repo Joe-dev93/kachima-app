@@ -1,6 +1,6 @@
 # État de référence du projet KACHIMA
 
-**Dernière vérification :** 9 décembre 2026 à 08:40 (Europe/Paris) — après fusion de la PR #25 ; HEAD `5df99fc3b9a8e21b347ad003757f35c4eeca9b62`  
+**Dernière vérification :** 9 décembre 2026 à 08:45 (Europe/Paris) — après fusion de la PR #27 ; HEAD `bf8c51c7f5fc95892c26dbcfa1f81065cbc4990c`  
 **Branche :** `main`  
 **Dernier commit de code de l'API :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
 **Dernier commit du banc d'essai sécurité :** `c54a7e1f5e52b37534baf645461aec685c39455a` — test d'intégration OPAQUE à seuil 2-sur-3 et vérification PIN quatre chiffres.  
@@ -123,6 +123,7 @@ Les lots ci-dessous sont réalisés. Ils ne doivent pas être recommencés sans 
 - **PR #19** — contrôle de la signature binaire JPEG/PNG/WebP avant aperçu dans le lecteur, gestion des validations asynchrones obsolètes et améliorations d'accessibilité : fusionnée le 9 décembre, squash `f31fbbe962a7aa6be37ace1dd0dcde49a73b96f5`.
 - **PR #21** — annulation des sélections photo asynchrones obsolètes dans l'application mobile ; nettoyage best-effort d'une copie terminée après annulation ; correction du scanner de journaux PIN pour distinguer une valeur entière d'une sous-chaîne dans un identifiant hexadécimal : fusionnée le 9 décembre, squash `1266bf55020d497559ce62c29518e9b93f3bdc8a`.
 - **PR #25** — aperçu local temporaire de 15 secondes dans le lecteur Web, compte à rebours accessible et retrait de l'aperçu à l'expiration : fusionnée le 9 décembre, squash `5df99fc3b9a8e21b347ad003757f35c4eeca9b62`.
+- **PR #27** — amélioration de l'accessibilité du champ de texte et du compteur de 500 points de code Unicode, annonces aux lecteurs d'écran et états accessibles des boutons : fusionnée le 9 décembre, squash `bf8c51c7f5fc95892c26dbcfa1f81065cbc4990c`.
 
 La CI de la PR #19, run [48258228392](https://github.com/Joe-dev93/kachima-app/actions/runs/48258228392), a réussi sur les quatre jobs. La PR #20 de synchronisation documentaire a également réussi sa CI avant fusion. La PR #21, run [48260041597](https://github.com/Joe-dev93/kachima-app/actions/runs/48260041597), a réussi sur les quatre jobs après correction d'un faux positif dans le contrôle des journaux OPAQUE. La CI post-fusion de `main`, run [48261065386](https://github.com/Joe-dev93/kachima-app/actions/runs/48261065386), est verte sur les quatre jobs.
 
@@ -136,6 +137,7 @@ Le code présent dans `apps/mobile` comprend :
 - remplacement et retrait de la photo, avec tentative de nettoyage du cache ;
 - annulation des opérations de sélection en attente au retrait de la photo ou au démontage de l'application ; les résultats asynchrones obsolètes ne peuvent plus rétablir une photo retirée ;
 - brouillon de texte conservé en mémoire, limité à 500 points de code Unicode via `@kachima/core` ;
+- compteur annoncé aux lecteurs d'écran, aide vocale sur la limite Unicode et états accessibles des boutons ; aucun `maxLength` UTF-16 natif n'est utilisé afin de préserver les emoji ;
 - service de partage natif et conteneur de l'écran « Message secret prêt ».
 
 Le parcours de sélection et le brouillon local sont raccordés à `App.tsx`. La photo et le texte ne sont pas envoyés à l'API par ce parcours.
@@ -223,5 +225,8 @@ Le chantier de sécurité reste distinct et bloquant pour le parcours complet : 
 
 | 2026-12-09 | PR #24 fusionnée : mise à jour du document central pour enregistrer le build Android réussi sur `main` (run 48261065509). | [PR #24](https://github.com/Joe-dev93/kachima-app/pull/24), commit `8aa5da3367b6a883bf494c585989cde74bece19d` |
 | 2026-12-09 | PR #25 fusionnée : simulation d'aperçu local de 15 secondes, compte à rebours accessible, retrait à l'expiration et tests associés. CI PR 4/4 verte ; CI post-fusion main en cours. | [PR #25](https://github.com/Joe-dev93/kachima-app/pull/25), commit `5df99fc3b9a8e21b347ad003757f35c4eeca9b62`, CI `48262846689`, CI main `48263433220` |
+
+| 2026-12-09 | PR #26 fusionnée : synchronisation documentaire du statut après PR #25. | [PR #26](https://github.com/Joe-dev93/kachima-app/pull/26), commit `3442697e0641400a6ce0eb4821a399114d47232a`, CI `48263539740` |
+| 2026-12-09 | PR #27 fusionnée : accessibilité du compteur de message, annonce de la limite Unicode et états accessibles des boutons. CI PR 4/4 verte ; build Android PR et CI main en cours. | [PR #27](https://github.com/Joe-dev93/kachima-app/pull/27), commit `bf8c51c7f5fc95892c26dbcfa1f81065cbc4990c`, CI `48263669618`, Android PR `48263669647`, CI main `48264478205`, Android main `48264478305` |
 
 À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
