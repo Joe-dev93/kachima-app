@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createSelectionRequestTracker } from "./lib/selectionRequest";
 import {
   getMessageReference,
   getRemainingPreviewSeconds,
@@ -25,7 +26,7 @@ function getImageError(reason: string): string {
 export function ReaderApp() {
   const reference = getMessageReference(window.location.pathname);
   const inputRef = useRef<HTMLInputElement>(null);
-  const selectionRequestRef = useRef(0);
+  const selectionRequestRef = useRef(createSelectionRequestTracker());
   const [image, setImage] = useState<SelectedImage>();
   const [error, setError] = useState("");
   const [isValidating, setIsValidating] = useState(false);
@@ -47,6 +48,7 @@ export function ReaderApp() {
       setRemainingPreviewSeconds(remaining);
 
       if (remaining === 0) {
+        selectionRequestRef.current.cancel();
         setPreviewStartedAt(undefined);
         setRemainingPreviewSeconds(15);
         setImage(undefined);
@@ -58,12 +60,16 @@ export function ReaderApp() {
   }, [previewStartedAt]);
 
 
+  useEffect(() => {
+    return () => selectionRequestRef.current.cancel();
+  }, []);
+
   async function handleChooseImage(
     event: React.ChangeEvent<HTMLInputElement>,
   ) {
     const input = event.currentTarget;
     const file = input.files?.[0];
-    const requestId = ++selectionRequestRef.current;
+    const requestId = selectionRequestRef.current.begin();
 
     setError("");
     setPreviewStartedAt(undefined);
@@ -72,7 +78,7 @@ export function ReaderApp() {
 
     try {
       const validation = await validateReaderImageContent(file);
-      if (requestId !== selectionRequestRef.current) return;
+      if (!selectionRequestRef.current.isCurrent(requestId)) return;
 
       if (!validation.valid) {
         setError(getImageError(validation.reason));
@@ -84,12 +90,12 @@ export function ReaderApp() {
       if (!file) return;
       setImage({ file, url: URL.createObjectURL(file) });
     } catch {
-      if (requestId !== selectionRequestRef.current) return;
+      if (!selectionRequestRef.current.isCurrent(requestId)) return;
       setError("Impossible de vérifier ce fichier. Choisissez une autre image.");
       setImage(undefined);
       input.value = "";
     } finally {
-      if (requestId === selectionRequestRef.current) {
+      if (selectionRequestRef.current.isCurrent(requestId)) {
         setIsValidating(false);
       }
     }
@@ -102,7 +108,7 @@ export function ReaderApp() {
   }
 
   function handleRemoveImage() {
-    selectionRequestRef.current += 1;
+    selectionRequestRef.current.cancel();
     setPreviewStartedAt(undefined);
     setRemainingPreviewSeconds(15);
     setImage(undefined);
