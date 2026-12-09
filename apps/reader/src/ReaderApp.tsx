@@ -79,7 +79,10 @@ export function ReaderApp() {
     setIsValidating(true);
 
     try {
-      const validation = await validateReaderImageDecoded(\n        file,\n        (source) => createImageBitmap(source),\n      );
+      const validation = await validateReaderImageDecoded(
+        file,
+        (source) => createImageBitmap(source),
+      );
       if (!selectionRequestRef.current.isCurrent(requestId)) return;
 
       if (!validation.valid) {
