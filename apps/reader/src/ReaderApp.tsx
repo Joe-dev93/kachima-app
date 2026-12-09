@@ -3,6 +3,7 @@ import {
   getMessageReference,
   validateReaderImageContent,
 } from "./lib/reader";
+import { createSelectionRequestTracker } from "./lib/selectionRequest";
 
 type SelectedImage = {
   file: File;
@@ -23,7 +24,7 @@ function getImageError(reason: string): string {
 export function ReaderApp() {
   const reference = getMessageReference(window.location.pathname);
   const inputRef = useRef<HTMLInputElement>(null);
-  const selectionRequestRef = useRef(0);
+  const selectionRequestRef = useRef(createSelectionRequestTracker());
   const [image, setImage] = useState<SelectedImage>();
   const [error, setError] = useState("");
   const [isValidating, setIsValidating] = useState(false);
@@ -34,19 +35,23 @@ export function ReaderApp() {
     };
   }, [image?.url]);
 
+  useEffect(() => {
+    return () => selectionRequestRef.current.cancel();
+  }, []);
+
   async function handleChooseImage(
     event: React.ChangeEvent<HTMLInputElement>,
   ) {
     const input = event.currentTarget;
     const file = input.files?.[0];
-    const requestId = ++selectionRequestRef.current;
+    const requestId = selectionRequestRef.current.begin();
 
     setError("");
     setIsValidating(true);
 
     try {
       const validation = await validateReaderImageContent(file);
-      if (requestId !== selectionRequestRef.current) return;
+      if (!selectionRequestRef.current.isCurrent(requestId)) return;
 
       if (!validation.valid) {
         setError(getImageError(validation.reason));
@@ -63,14 +68,14 @@ export function ReaderApp() {
       setImage(undefined);
       input.value = "";
     } finally {
-      if (requestId === selectionRequestRef.current) {
+      if (selectionRequestRef.current.isCurrent(requestId)) {
         setIsValidating(false);
       }
     }
   }
 
   function handleRemoveImage() {
-    selectionRequestRef.current += 1;
+    selectionRequestRef.current.cancel();
     setImage(undefined);
     setError("");
     setIsValidating(false);
