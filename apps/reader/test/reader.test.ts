@@ -7,7 +7,8 @@ import {
   READER_IMAGE_MAX_BYTES,
   READER_LOCAL_PREVIEW_DURATION_MS,
   validateReaderImage,
-  validateReaderImageContent,\n  validateReaderImageDecoded,
+  validateReaderImageContent,
+  validateReaderImageDecoded,
 } from "../src/lib/reader";
 
 test("extrait une référence depuis la route destinataire", () => {
@@ -117,7 +118,7 @@ test("retire l’ancienne image dès le début d’une nouvelle validation", asy
     source.indexOf("function handleStartTimedPreview"),
   );
   const clearIndex = handler.indexOf("setImage(undefined)");
-  const validationIndex = handler.indexOf("await validateReaderImageContent(file)");
+  const validationIndex = handler.indexOf("await validateReaderImageDecoded(");
 
   assert.notEqual(clearIndex, -1);
   assert.notEqual(validationIndex, -1);
