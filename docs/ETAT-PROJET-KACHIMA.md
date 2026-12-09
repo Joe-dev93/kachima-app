@@ -1,11 +1,11 @@
 # État de référence du projet KACHIMA
 
-**Dernière vérification :** 8 décembre 2026 à 13:24 (Europe/Paris) — après fusion de la PR #13 ; HEAD `68169465ce09514330a6471d75829cbc5a7feb7b`  
+**Dernière vérification :** 9 décembre 2026 à 08:12 (Europe/Paris) — après fusion de la PR #19 ; HEAD `f31fbbe962a7aa6be37ace1dd0dcde49a73b96f5`  
 **Branche :** `main`  
 **Dernier commit de code de l'API :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
 **Dernier commit du banc d'essai sécurité :** `c54a7e1f5e52b37534baf645461aec685c39455a` — test d'intégration OPAQUE à seuil 2-sur-3 et vérification PIN quatre chiffres.  
 **Commit de l'inventaire des ports :** `e877aab9c3cec67985dcc52416be1ec27a6cf3c1` — audit et classification des dépendances applicatives.  
-**CI du commit de code :** [47521782818](https://github.com/Joe-dev93/kachima-app/actions/runs/47521782818) — réussite complète : tests métier, PostgreSQL, API, OpenAPI, build et TypeScript. La première compilation avait détecté une incompatibilité de type sur `process.exitCode`, corrigée avant cette exécution verte (`cf7f85f`, `d212473`). Le lot documentaire actuel n'a pas modifié le code.
+**CI récente :** la CI de la PR #19 [48258228392](https://github.com/Joe-dev93/kachima-app/actions/runs/48258228392) a réussi sur les quatre jobs avant fusion. La CI post-fusion de `main` [48258692071](https://github.com/Joe-dev93/kachima-app/actions/runs/48258692071) est déclenchée et doit terminer sa vérification.
 
 Ce document est le point de reprise opérationnel. Il prévaut sur les anciens résumés de progression lorsque ceux-ci contredisent l'état vérifié du dépôt.
 
@@ -105,7 +105,7 @@ Le chantier de sécurité a été **explicitement rouvert par l'utilisateur le 6
 **Prochaine tâche concrète :** construire un banc d'intégration isolé dans lequel les parts DKG sont détenues séparément par les serveurs et où aucun client ne joue le rôle de tiers de confiance pour générer la clé OPRF. Étudier d'abord le rôle de coordination et les hypothèses de confiance du STP ; puis connecter le scalaire de `share[0]` au callback `keygen` de `opaque_CreateRegistrationResponse_core`. La part auxiliaire `zero` de 3hashTDH doit être générée séparément, avec un index correspondant à celui de la part DKG ; elle ne doit pas être confondue avec `share[1]`, qui sert au contrôle VSS. Le même seuil devra être testé à l'inscription et à l'authentification, avec refus sous le seuil et sans reconstruction de la clé complète côté client. Le partage de zéro, le transport des messages et la génération/rotation des parts restent à spécifier et à auditer. Si trois nœuds avec seuil 2-sur-3 sont une exigence produit, il faudra retenir un DKG compatible plutôt que contourner la contrainte de cette bibliothèque. Aucun raccordement à l'API tant que ce banc, l'enveloppe locale et la persistance protégée ne sont pas validés.
 
 **Risque résiduel à traiter :** un PIN de quatre chiffres n'offre que 10 000 possibilités. La compromission d'un nombre suffisant de parts serveur et des enregistrements associés peut permettre une recherche hors ligne. Cette limite doit être explicitement intégrée au modèle de menace ; aucun secret utilisateur supplémentaire n'est ajouté au parcours.
-## 8. Applications mobiles et lecteur Web — état vérifié au 8 décembre 2026
+## 8. Applications mobiles et lecteur Web — état vérifié au 9 décembre 2026
 
 ### PR et commits fusionnés sur `main`
 
@@ -113,24 +113,29 @@ Les lots ci-dessous sont réalisés. Ils ne doivent pas être recommencés sans 
 
 - **PR #9** — sélection de photo et brouillon local : fusionnée le 7 décembre, squash `68d4aced2f2283143bb879c837c236ea37d9b13d`.
 - **PR #10** — mise à jour des actions GitHub vers les versions récentes : fusionnée le 8 décembre, squash `88cde0a4bd89ca6a9ea35ab93523b28d3b20ebac`.
-- **PR #11** — ajout de `main` au déclencheur push du build Android : fusionnée le 8 décembre, squash `92faaa86080e36314ebaffa253f2380c131f8bf0`.
-- **PR #12** — inclusion du bundle JavaScript dans l'APK debug autonome et correction des imports Metro de `@kachima/core` : fusionnée le 8 décembre, squash `5d6d640abe3b1fe8da902b80e131415967e01ade`.
+- **PR #11** — déclenchement du build Android sur push vers `main` : fusionnée le 8 décembre, squash `92faaa86080e36314ebaffa253f2380c131f8bf0`.
+- **PR #12** — inclusion du bundle JavaScript dans l'APK debug autonome et correction des imports Metro : fusionnée le 8 décembre, squash `5d6d640abe3b1fe8da902b80e131415967e01ade`.
 - **PR #13** — fondation du lecteur Web destinataire : fusionnée le 8 décembre, squash `68169465ce09514330a6471d75829cbc5a7feb7b`.
+- **PR #14** — synchronisation documentaire du statut projet : fusionnée, sans modification de fonctionnalité.
+- **PR #15** — un lien lecteur avec une référence invalide ne permet plus de sélectionner une photo : fusionnée.
+- **PR #17** — limite de texte partagée de 500 points de code Unicode, sans couper les paires de substitution : fusionnée, squash `3c93a7fd30b1cbd89df1933441036a3c0aab2495`.
+- **PR #18** — nettoyage best-effort d'une copie photo partielle en cache si la copie échoue : fusionnée, squash `79184798f09e128b206ba91edebe53d19940222a`.
+- **PR #19** — contrôle de la signature binaire JPEG/PNG/WebP avant aperçu dans le lecteur, gestion des validations asynchrones obsolètes et améliorations d'accessibilité : fusionnée le 9 décembre, squash `f31fbbe962a7aa6be37ace1dd0dcde49a73b96f5`.
 
-Le HEAD actuel de `main` est `68169465ce09514330a6471d75829cbc5a7feb7b`. La CI correspondante, run [48057957198](https://github.com/Joe-dev93/kachima-app/actions/runs/48057957198), est terminée avec succès pour les quatre jobs (TOPRF, DKG, OPAQUE et TypeScript/tests/build du lecteur).
+La CI de la PR #19, run [48258228392](https://github.com/Joe-dev93/kachima-app/actions/runs/48258228392), a réussi sur les quatre jobs : TypeScript/tests/build, DKG, TOPRF et intégration OPAQUE. La CI post-fusion de `main`, run [48258692071](https://github.com/Joe-dev93/kachima-app/actions/runs/48258692071), doit terminer sa vérification.
 
 ### Application Android expéditeur — réalisé
 
 Le code présent dans `apps/mobile` comprend :
 
 - sélection d'une photo depuis la photothèque ;
-- validation JPEG, PNG ou WebP, avec une limite de 15 Mo ;
+- validation du type MIME et de la taille JPEG, PNG ou WebP, limite 15 Mo ;
 - copie locale dans le cache privé de l'application et aperçu ;
 - remplacement et retrait de la photo, avec tentative de nettoyage du cache ;
-- brouillon de texte conservé en mémoire, limité à 500 points de code Unicode ;
+- brouillon de texte conservé en mémoire, limité à 500 points de code Unicode via `@kachima/core` ;
 - service de partage natif et conteneur de l'écran « Message secret prêt ».
 
-Le parcours de sélection et le brouillon local sont donc déjà raccordés à `App.tsx`. La photo et le texte de ce parcours ne sont pas envoyés à l'API.
+Le parcours de sélection et le brouillon local sont raccordés à `App.tsx`. La photo et le texte ne sont pas envoyés à l'API par ce parcours.
 
 **Limite fonctionnelle restante :** le partage natif attend une véritable URL HTTPS du lecteur. Aucune URL de message réel n'est encore produite ; le bouton de partage ne constitue donc pas encore un parcours expéditeur-destinataire opérationnel. Le message n'est pas encore chiffré ni embarqué dans l'image. Le nettoyage du cache ne garantit pas un effacement physique sécurisé.
 
@@ -140,33 +145,33 @@ Le workspace `apps/reader` contient maintenant :
 
 - une application React + TypeScript compilée avec Vite ;
 - la route `/read/:messageReference` et la validation de forme de la référence ;
-- la sélection locale et l'aperçu d'une image JPEG, PNG ou WebP de 15 Mo maximum ;
-- la révocation de l'URL locale d'aperçu et la remise à zéro du champ fichier après retrait.
+- la sélection locale d'une image JPEG, PNG ou WebP de 15 Mo maximum ;
+- la vérification de la signature binaire du fichier avant de créer l'aperçu, en plus du MIME annoncé par le navigateur ;
+- l'annulation logique des validations asynchrones devenues obsolètes lors de sélections rapides ou du retrait ;
+- la révocation de l'URL locale d'aperçu au changement ou démontage ;
+- des tests des signatures prises en charge, des MIME falsifiés et des métadonnées invalides.
 
-Les tests du lecteur et sa compilation de production sont intégrés à la CI. Cette fondation ne constitue **pas encore** un lecteur de message fonctionnel : elle ne vérifie aucun code, ne demande aucune autorisation API, ne transporte ni n'extrait de paquet chiffré, ne déchiffre aucun contenu et n'affiche aucun message secret pendant 15 secondes. La photo choisie reste locale au navigateur à cette étape.
+La vérification de signature est un contrôle préliminaire de format : elle ne remplace pas un parseur d'image complet et n'est pas une fonction cryptographique. La photo choisie reste locale au navigateur à cette étape.
+
+Cette fondation ne constitue **pas encore** un lecteur de message fonctionnel : elle ne vérifie aucun code, ne demande aucune autorisation API, ne transporte ni n'extrait de paquet chiffré, ne déchiffre aucun contenu et n'affiche aucun message secret pendant 15 secondes. Aucun code n'est demandé.
 
 ### APK Android et vérification sur téléphone
 
-Le workflow Android est configuré pour se déclencher sur les pushes vers `main` lorsque les chemins mobile/core concernés changent. Le dernier build Android vérifié est le run [48033893555](https://github.com/Joe-dev93/kachima-app/actions/runs/48033893555), sur le commit `5d6d640` (PR #12), avec succès et publication de l'artefact `kachima-android-debug`. L'utilisateur a installé cet APK sur son téléphone Android et a confirmé que l'application s'ouvrait correctement.
+Le workflow Android est configuré pour se déclencher sur les pushes vers `main` lorsque les chemins mobile/core concernés changent. Le dernier build Android vérifié est le run [48255998492](https://github.com/Joe-dev93/kachima-app/actions/runs/48255998492), sur le commit `79184798f09e128b206ba91edebe53d19940222a` (après PR #18). Il a réussi et publié l'artefact `kachima-android-debug`, environ 49,9 Mo, disponible jusqu'au 23 décembre 2026.
 
-La PR #13 ne modifiant que le lecteur Web, elle n'a pas déclenché de nouveau build Android. L'APK de référence reste donc celui construit sur `5d6d640` ; il ne faut pas le présenter comme un nouvel APK contenant les changements du lecteur Web.
+L'utilisateur a déjà installé un APK antérieur sur son téléphone Android et confirmé que l'application s'ouvrait correctement. La PR #19 ne modifie que le lecteur Web ; elle ne nécessite donc pas de nouvel APK Android. Le build du commit #18 est le dernier APK vérifié, mais il ne contient pas les changements du lecteur Web.
 
 ### PR #5 — branche historique à ne pas fusionner en bloc
 
-La PR [#5](https://github.com/Joe-dev93/kachima-app/pull/5) est toujours ouverte. La comparaison actuelle avec `main` indique une branche divergente : 23 commits en avance et 9 en retard. Son ancien descriptif ne reflète plus l'état actuel du dépôt. Certains fichiers de sa différence historique ont depuis été remplacés ou enrichis par les PR ultérieures (#9 à #13).
-
-Ne pas fusionner cette branche en bloc et ne pas recommencer son travail. Avant toute action sur la PR #5, comparer uniquement ses changements encore uniques à `main`, fichier par fichier, puis décider de son traitement. Aucun rebase, force-push ou merge automatique n'est autorisé par ce suivi.
+La PR [#5](https://github.com/Joe-dev93/kachima-app/pull/5) reste une branche historique divergente. La dernière comparaison vérifiée avec `main` indiquait 23 commits en avance et 13 en retard. Ses fichiers mobiles sont dépassés par les implémentations fusionnées depuis. Ne pas fusionner cette branche en bloc, ne pas refaire son travail et ne pas écraser les versions récentes. Une éventuelle récupération doit se limiter à des changements encore uniques, comparés fichier par fichier.
 
 ### Prochain travail réel — sans refaire les fondations
 
-Les tâches suivantes sont **non réalisées** et ne doivent commencer qu'après vérification des contrats et des décisions de sécurité existantes :
+Poursuivre les lots non liés à une décision cryptographique en améliorant les parcours expéditeur et lecteur, avec tests et documentation à chaque étape. Le raccordement du partage natif reste bloqué par l'absence d'une véritable URL de message.
 
-1. Auditer les changements encore uniques de la PR #5 par rapport à `main`, sans reprendre ses anciens fichiers obsolètes.
-2. Finaliser et valider le protocole de préparation du paquet secret côté client et le mécanisme de remise du secret au destinataire. Le document `docs/protocole-acces-deverrouillage-v1.md` reste une proposition de travail, pas une spécification de production approuvée.
-3. Seulement après validation du protocole, implémenter et tester l'intégration entre préparation locale de l'expéditeur, transport des seules métadonnées autorisées et lecture/déchiffrement côté navigateur.
-4. Relier ensuite l'URL réelle du lecteur au partage natif, vérifier le partage sur téléphone, puis produire un nouvel APK autonome et vérifier son artefact GitHub.
+Le chantier de sécurité reste distinct et bloquant pour le parcours complet : le document `docs/protocole-acces-deverrouillage-v1.md` est une proposition, pas une spécification de production approuvée. Le prototype DKG/OPAQUE doit démontrer une génération des parts côté serveurs sans tiers de confiance client, puis l'enveloppe locale de clé de contenu et la remise sécurisée doivent être spécifiées et revues avant implémentation dans l'application. Aucune route API métier ne doit être activée avant la révision coordonnée des DTO/contrats contenant encore le champ historique `accessCode`.
 
-**Garde-fous :** ne pas envoyer photo, message en clair ou code d'accès en clair au serveur ; ne pas activer les routes API métier avant la révision coordonnée des DTO/contrats qui contiennent encore le champ historique `accessCode` ; ne pas présenter les bancs DKG/TOPRF/OPAQUE comme une sécurité de production ; ne pas prétendre que la stéganographie ou la suppression du cache garantit à elle seule confidentialité ou destruction.
+**Garde-fous :** ne pas envoyer photo, message en clair ou code d'accès en clair au serveur ; ne pas présenter les bancs DKG/TOPRF/OPAQUE comme une sécurité de production ; ne pas prétendre que la stéganographie ou la suppression du cache garantit à elle seule confidentialité ou destruction.
 
 ## 9. Journal de suivi récent
 
@@ -192,7 +197,7 @@ Les tâches suivantes sont **non réalisées** et ne doivent commencer qu'après
 | 2026-12-06 | PR #6 fusionnée à 11:23 UTC : synchronisation documentaire du statut projet, sans modification du code applicatif. | [PR #6](https://github.com/Joe-dev93/kachima-app/pull/6), commit squash `bccfef23d8b152826d27a9ce4e655caf7587d0a2` |
 | 2026-12-06 | PR #7 fusionnée à 13:06:58 UTC : synchronisation du suivi mobile dans le document central ; fusion squash. | [PR #7](https://github.com/Joe-dev93/kachima-app/pull/7), commit `55d05322527717a8071e8b05330481b639b90aa1` |
 | 2026-12-06 | PR #4 fusionnée à 12:01 UTC : premier écran mobile « Message secret prêt », sans pipeline image ni partage natif effectif. | [PR #4](https://github.com/Joe-dev93/kachima-app/pull/4), commit squash `915c562066e1ab345c23e7667f1003b34cfceadb` |
-| 2026-12-06 | PR #5 ouverte, non draft, ciblant `main` : service de partage natif, plugin Expo, conteneur raccordé à `App.tsx`, contrôles URI locale/MIME/HTTPS et gestion d'erreurs. Après fusion de la PR #7, branche divergente de `main` (23 commits en avance, 3 en retard) ; GitHub indique `mergeable: false`. | [PR #5](https://github.com/Joe-dev93/kachima-app/pull/5), HEAD `2f49907`, CI verte `47640365184` |
+| 2026-12-06 | PR #5 ouverte, non draft, ciblant `main` : service de partage natif, plugin Expo, conteneur raccordé à `App.tsx`, contrôles URI locale/MIME/HTTPS et gestion d'erreurs. Branche historique désormais divergente (23 commits en avance, 13 en retard lors du dernier audit) ; ne pas fusionner en bloc. | [PR #5](https://github.com/Joe-dev93/kachima-app/pull/5), HEAD historique `2f49907`, CI verte `47640365184` |
 | 2026-12-06 | Tests mobiles exécutés localement après synchronisation de la branche PR #5 : 5/5 réussis ; typecheck TypeScript réussi. Le partage réel sur appareil n'est pas encore vérifié. La CI GitHub du HEAD `2f49907` est réussie (run `47640365184`, quatre jobs réussis). | `npm run test --workspace=@kachima/mobile`, `npm run typecheck --workspace=@kachima/mobile` |
 | 2026-12-06 | Décision dépendances mobile : conserver Expo 58.1.1, Fingerprint 0.22.0 et minimatch 10.2.6 ; aucun override forcé vers minimatch 11 et aucun `npm audit fix --force`. | Vérification locale `npm ls minimatch @expo/fingerprint expo --all` |
 | 2026-12-07 | PR #9 fusionnée : sélection photo, copie cache locale et brouillon de message en mémoire. | PR [#9](https://github.com/Joe-dev93/kachima-app/pull/9), commit `68d4aced2f2283143bb879c837c236ea37d9b13d` |
@@ -201,5 +206,11 @@ Les tâches suivantes sont **non réalisées** et ne doivent commencer qu'après
 | 2026-12-08 | PR #12 fusionnée : APK debug autonome avec bundle JavaScript inclus ; APK publié et ouverture confirmée sur le téléphone Android de l'utilisateur. | PR [#12](https://github.com/Joe-dev93/kachima-app/pull/12), commit `5d6d640abe3b1fe8da902b80e131415967e01ade`, build Android `48033893555` |
 | 2026-12-08 | PR #13 fusionnée : fondation du lecteur Web ; tests, build du lecteur et CI complète sur `main` réussis. | PR [#13](https://github.com/Joe-dev93/kachima-app/pull/13), commit `68169465ce09514330a6471d75829cbc5a7feb7b`, CI `48057957198` |
 
+
+| 2026-12-08 | PR #14 fusionnée : synchronisation documentaire de l'état du projet. | [PR #14](https://github.com/Joe-dev93/kachima-app/pull/14) |
+| 2026-12-08 | PR #15 fusionnée : le lecteur bloque la sélection de photo lorsque la référence de message est invalide. | [PR #15](https://github.com/Joe-dev93/kachima-app/pull/15) |
+| 2026-12-08 | PR #17 fusionnée : limite de texte partagée à 500 points de code Unicode et tests emoji. | [PR #17](https://github.com/Joe-dev93/kachima-app/pull/17), commit `3c93a7fd30b1cbd89df1933441036a3c0aab2495`, CI `48064735362` |
+| 2026-12-09 | PR #18 fusionnée : suppression best-effort des copies photo partielles en cache ; CI post-fusion verte et APK Android publié. | [PR #18](https://github.com/Joe-dev93/kachima-app/pull/18), commit `79184798f09e128b206ba91edebe53d19940222a`, CI `48255998483`, Android `48255998492` |
+| 2026-12-09 | PR #19 fusionnée : contrôle de signature JPEG/PNG/WebP du fichier sélectionné avant aperçu, tests MIME falsifiés et validations asynchrones. CI complète 4/4 verte. | [PR #19](https://github.com/Joe-dev93/kachima-app/pull/19), commit `f31fbbe962a7aa6be37ace1dd0dcde49a73b96f5`, CI `48258228392` |
 
 À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
