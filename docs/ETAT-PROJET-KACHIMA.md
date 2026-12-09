@@ -1,6 +1,6 @@
 # État de référence du projet KACHIMA
 
-**Dernière vérification :** 9 décembre 2026 à 08:12 (Europe/Paris) — après fusion de la PR #19 ; HEAD `f31fbbe962a7aa6be37ace1dd0dcde49a73b96f5`  
+**Dernière vérification :** 9 décembre 2026 à 08:32 (Europe/Paris) — après fusion de la PR #21 ; HEAD `1266bf55020d497559ce62c29518e9b93f3bdc8a`  
 **Branche :** `main`  
 **Dernier commit de code de l'API :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
 **Dernier commit du banc d'essai sécurité :** `c54a7e1f5e52b37534baf645461aec685c39455a` — test d'intégration OPAQUE à seuil 2-sur-3 et vérification PIN quatre chiffres.  
@@ -121,8 +121,9 @@ Les lots ci-dessous sont réalisés. Ils ne doivent pas être recommencés sans 
 - **PR #17** — limite de texte partagée de 500 points de code Unicode, sans couper les paires de substitution : fusionnée, squash `3c93a7fd30b1cbd89df1933441036a3c0aab2495`.
 - **PR #18** — nettoyage best-effort d'une copie photo partielle en cache si la copie échoue : fusionnée, squash `79184798f09e128b206ba91edebe53d19940222a`.
 - **PR #19** — contrôle de la signature binaire JPEG/PNG/WebP avant aperçu dans le lecteur, gestion des validations asynchrones obsolètes et améliorations d'accessibilité : fusionnée le 9 décembre, squash `f31fbbe962a7aa6be37ace1dd0dcde49a73b96f5`.
+- **PR #21** — annulation des sélections photo asynchrones obsolètes dans l'application mobile ; nettoyage best-effort d'une copie terminée après annulation ; correction du scanner de journaux PIN pour distinguer une valeur entière d'une sous-chaîne dans un identifiant hexadécimal : fusionnée le 9 décembre, squash `1266bf55020d497559ce62c29518e9b93f3bdc8a`.
 
-La CI de la PR #19, run [48258228392](https://github.com/Joe-dev93/kachima-app/actions/runs/48258228392), a réussi sur les quatre jobs : TypeScript/tests/build, DKG, TOPRF et intégration OPAQUE. La CI post-fusion de `main`, run [48258692071](https://github.com/Joe-dev93/kachima-app/actions/runs/48258692071), doit terminer sa vérification.
+La CI de la PR #19, run [48258228392](https://github.com/Joe-dev93/kachima-app/actions/runs/48258228392), a réussi sur les quatre jobs. La PR #20 de synchronisation documentaire a également réussi sa CI avant fusion. La PR #21, run [48260041597](https://github.com/Joe-dev93/kachima-app/actions/runs/48260041597), a réussi sur les quatre jobs après correction d'un faux positif dans le contrôle des journaux OPAQUE. La CI post-fusion de `main`, run [48261065386](https://github.com/Joe-dev93/kachima-app/actions/runs/48261065386), est verte sur les quatre jobs.
 
 ### Application Android expéditeur — réalisé
 
@@ -132,6 +133,7 @@ Le code présent dans `apps/mobile` comprend :
 - validation du type MIME et de la taille JPEG, PNG ou WebP, limite 15 Mo ;
 - copie locale dans le cache privé de l'application et aperçu ;
 - remplacement et retrait de la photo, avec tentative de nettoyage du cache ;
+- annulation des opérations de sélection en attente au retrait de la photo ou au démontage de l'application ; les résultats asynchrones obsolètes ne peuvent plus rétablir une photo retirée ;
 - brouillon de texte conservé en mémoire, limité à 500 points de code Unicode via `@kachima/core` ;
 - service de partage natif et conteneur de l'écran « Message secret prêt ».
 
@@ -157,7 +159,7 @@ Cette fondation ne constitue **pas encore** un lecteur de message fonctionnel : 
 
 ### APK Android et vérification sur téléphone
 
-Le workflow Android est configuré pour se déclencher sur les pushes vers `main` lorsque les chemins mobile/core concernés changent. Le dernier build Android vérifié est le run [48255998492](https://github.com/Joe-dev93/kachima-app/actions/runs/48255998492), sur le commit `79184798f09e128b206ba91edebe53d19940222a` (après PR #18). Il a réussi et publié l'artefact `kachima-android-debug`, environ 49,9 Mo, disponible jusqu'au 23 décembre 2026.
+Le workflow Android est configuré pour se déclencher sur les pushes vers `main` lorsque les chemins mobile/core concernés changent. Le build Android sur le commit fusionné PR #21 est en cours : run [48261065509](https://github.com/Joe-dev93/kachima-app/actions/runs/48261065509). Un build de PR, run [48259478089](https://github.com/Joe-dev93/kachima-app/actions/runs/48259478089), a déjà réussi et publié l'artefact `kachima-android-debug` d'environ 49,9 Mo, disponible jusqu'au 23 décembre 2026. Son commit `9f3f7548c4eaa3beb6f4c92de10c5c1d858e7596` contient exactement le même code mobile que le commit fusionné ; les deux commits ne diffèrent que dans le scanner du test OPAQUE.
 
 L'utilisateur a déjà installé un APK antérieur sur son téléphone Android et confirmé que l'application s'ouvrait correctement. La PR #19 ne modifie que le lecteur Web ; elle ne nécessite donc pas de nouvel APK Android. Le build du commit #18 est le dernier APK vérifié, mais il ne contient pas les changements du lecteur Web.
 
@@ -212,5 +214,7 @@ Le chantier de sécurité reste distinct et bloquant pour le parcours complet : 
 | 2026-12-08 | PR #17 fusionnée : limite de texte partagée à 500 points de code Unicode et tests emoji. | [PR #17](https://github.com/Joe-dev93/kachima-app/pull/17), commit `3c93a7fd30b1cbd89df1933441036a3c0aab2495`, CI `48064735362` |
 | 2026-12-09 | PR #18 fusionnée : suppression best-effort des copies photo partielles en cache ; CI post-fusion verte et APK Android publié. | [PR #18](https://github.com/Joe-dev93/kachima-app/pull/18), commit `79184798f09e128b206ba91edebe53d19940222a`, CI `48255998483`, Android `48255998492` |
 | 2026-12-09 | PR #19 fusionnée : contrôle de signature JPEG/PNG/WebP du fichier sélectionné avant aperçu, tests MIME falsifiés et validations asynchrones. CI complète 4/4 verte. | [PR #19](https://github.com/Joe-dev93/kachima-app/pull/19), commit `f31fbbe962a7aa6be37ace1dd0dcde49a73b96f5`, CI `48258228392` |
+
+| 2026-12-09 | PR #21 fusionnée : annulation des sélections photo obsolètes et correction du faux positif du scanner de journaux PIN. CI complète 4/4 verte ; build Android sur `main` en cours. | [PR #21](https://github.com/Joe-dev93/kachima-app/pull/21), commit `1266bf55020d497559ce62c29518e9b93f3bdc8a`, CI `48260041597`, CI main `48261065386`, Android `48261065509` |
 
 À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
