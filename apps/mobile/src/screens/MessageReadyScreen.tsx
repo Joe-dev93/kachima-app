@@ -183,7 +183,7 @@ export function MessageReadyScreen({
         accessibilityHint={
           onShare
             ? "Ouvre le menu de partage du téléphone."
-            : "Partage désactivé : le lecteur HTTPS et la création du message chiffré ne sont pas encore raccordés."
+            : "Partage désactivé : le lecteur HTTPS et la protection du brouillon ne sont pas encore disponibles."
         }
         disabled={!onShare}
         onPress={onShare}
