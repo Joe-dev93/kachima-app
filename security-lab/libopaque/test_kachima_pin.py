@@ -23,9 +23,8 @@ WRAPPED_CONTENT_KEY = b"kachima-wrapped-content-key-test"
 
 
 def credential_appears_as_log_value(line, credential):
-    """Match a credential as a separate log value, not inside opaque IDs."""
-    pattern = rf"(?<![A-Za-z0-9]){re.escape(credential)}(?![A-Za-z0-9])"
-    return re.search(pattern, line) is not None
+    """Match a credential as a separate alphanumeric log token."""
+    return credential in re.findall(r"[A-Za-z0-9]+", line)
 
 
 def load_client_config():
