@@ -5,7 +5,7 @@
 **Dernier commit de code de l'API :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
 **Dernier commit du banc d'essai sécurité :** `c54a7e1f5e52b37534baf645461aec685c39455a` — test d'intégration OPAQUE à seuil 2-sur-3 et vérification PIN quatre chiffres.  
 **Commit de l'inventaire des ports :** `e877aab9c3cec67985dcc52416be1ec27a6cf3c1` — audit et classification des dépendances applicatives.  
-**CI du commit de code :** [47521782818](https://github.com/Joe-dev93/kachima-app/actions/runs/47521782818) — réussite complète : tests métier, PostgreSQL, API, OpenAPI, build et TypeScript. La première compilation avait détecté une incompatibilité de type sur `process.exitCode`, corrigée avant cette exécution verte (`cf7f85f`, `d212473`). Le lot documentaire actuel n'a pas modifié le code.
+**CI récente :** la CI de la PR #19 [48258228392](https://github.com/Joe-dev93/kachima-app/actions/runs/48258228392) a réussi sur les quatre jobs avant fusion. La CI post-fusion de `main` [48258692071](https://github.com/Joe-dev93/kachima-app/actions/runs/48258692071) est déclenchée et doit terminer sa vérification.
 
 Ce document est le point de reprise opérationnel. Il prévaut sur les anciens résumés de progression lorsque ceux-ci contredisent l'état vérifié du dépôt.
 
@@ -207,9 +207,10 @@ Le chantier de sécurité reste distinct et bloquant pour le parcours complet : 
 | 2026-12-08 | PR #13 fusionnée : fondation du lecteur Web ; tests, build du lecteur et CI complète sur `main` réussis. | PR [#13](https://github.com/Joe-dev93/kachima-app/pull/13), commit `68169465ce09514330a6471d75829cbc5a7feb7b`, CI `48057957198` |
 
 
-À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
 | 2026-12-08 | PR #14 fusionnée : synchronisation documentaire de l'état du projet. | [PR #14](https://github.com/Joe-dev93/kachima-app/pull/14) |
 | 2026-12-08 | PR #15 fusionnée : le lecteur bloque la sélection de photo lorsque la référence de message est invalide. | [PR #15](https://github.com/Joe-dev93/kachima-app/pull/15) |
 | 2026-12-08 | PR #17 fusionnée : limite de texte partagée à 500 points de code Unicode et tests emoji. | [PR #17](https://github.com/Joe-dev93/kachima-app/pull/17), commit `3c93a7fd30b1cbd89df1933441036a3c0aab2495`, CI `48064735362` |
 | 2026-12-09 | PR #18 fusionnée : suppression best-effort des copies photo partielles en cache ; CI post-fusion verte et APK Android publié. | [PR #18](https://github.com/Joe-dev93/kachima-app/pull/18), commit `79184798f09e128b206ba91edebe53d19940222a`, CI `48255998483`, Android `48255998492` |
 | 2026-12-09 | PR #19 fusionnée : contrôle de signature JPEG/PNG/WebP du fichier sélectionné avant aperçu, tests MIME falsifiés et validations asynchrones. CI complète 4/4 verte. | [PR #19](https://github.com/Joe-dev93/kachima-app/pull/19), commit `f31fbbe962a7aa6be37ace1dd0dcde49a73b96f5`, CI `48258228392` |
+
+À chaque étape, compléter ce journal avec le commit et le résultat CI exact.
