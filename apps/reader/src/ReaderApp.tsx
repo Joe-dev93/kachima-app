@@ -97,7 +97,7 @@ export function ReaderApp() {
           <label className="upload" htmlFor="photo">
             ＋
             <strong>Sélectionner la photo reçue</strong>
-            <small>JPEG, PNG ou WebP · 15 Mo maximum</small>
+            <small id="image-help">JPEG, PNG ou WebP · 15 Mo maximum</small>
             <input
               ref={inputRef}
               id="photo"
