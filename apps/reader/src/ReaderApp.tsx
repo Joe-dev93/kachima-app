@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { getMessageReference, validateReaderImage } from "./lib/reader";
+import {
+  getMessageReference,
+  validateReaderImageContent,
+} from "./lib/reader";
 
 type SelectedImage = {
   file: File;
@@ -11,14 +14,19 @@ function getImageError(reason: string): string {
   if (reason === "unsupported-type") {
     return "Format non accepté. Choisissez un fichier JPEG, PNG ou WebP.";
   }
+  if (reason === "invalid-content") {
+    return "Le contenu du fichier ne correspond pas à une image JPEG, PNG ou WebP valide.";
+  }
   return "Image vide ou supérieure à 15 Mo.";
 }
 
 export function ReaderApp() {
   const reference = getMessageReference(window.location.pathname);
   const inputRef = useRef<HTMLInputElement>(null);
+  const selectionRequestRef = useRef(0);
   const [image, setImage] = useState<SelectedImage>();
   const [error, setError] = useState("");
+  const [isValidating, setIsValidating] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -26,25 +34,46 @@ export function ReaderApp() {
     };
   }, [image?.url]);
 
-  function handleChooseImage(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
-    const validation = validateReaderImage(file);
+  async function handleChooseImage(
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    const requestId = ++selectionRequestRef.current;
 
-    if (!validation.valid) {
-      setError(getImageError(validation.reason));
-      setImage(undefined);
-      event.currentTarget.value = "";
-      return;
-    }
-
-    if (!file) return;
     setError("");
-    setImage({ file, url: URL.createObjectURL(file) });
+    setIsValidating(true);
+
+    try {
+      const validation = await validateReaderImageContent(file);
+      if (requestId !== selectionRequestRef.current) return;
+
+      if (!validation.valid) {
+        setError(getImageError(validation.reason));
+        setImage(undefined);
+        input.value = "";
+        return;
+      }
+
+      if (!file) return;
+      setImage({ file, url: URL.createObjectURL(file) });
+    } catch {
+      if (requestId !== selectionRequestRef.current) return;
+      setError("Impossible de vérifier ce fichier. Choisissez une autre image.");
+      setImage(undefined);
+      input.value = "";
+    } finally {
+      if (requestId === selectionRequestRef.current) {
+        setIsValidating(false);
+      }
+    }
   }
 
   function handleRemoveImage() {
+    selectionRequestRef.current += 1;
     setImage(undefined);
     setError("");
+    setIsValidating(false);
     if (inputRef.current) inputRef.current.value = "";
   }
 
@@ -68,23 +97,28 @@ export function ReaderApp() {
           <label className="upload" htmlFor="photo">
             ＋
             <strong>Sélectionner la photo reçue</strong>
-            <small>JPEG, PNG ou WebP · 15 Mo maximum</small>
+            <small id="image-help">JPEG, PNG ou WebP · 15 Mo maximum</small>
             <input
               ref={inputRef}
               id="photo"
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={handleChooseImage}
+              disabled={isValidating}
+              aria-describedby={error ? "image-error" : "image-help"}
             />
           </label>
         ) : null}
 
-        {error ? <p role="alert">{error}</p> : null}
+        {isValidating ? (
+          <p role="status" aria-live="polite">Vérification du format de l’image…</p>
+        ) : null}
+        {error ? <p id="image-error" role="alert">{error}</p> : null}
 
         {image ? (
           <div>
             <img src={image.url} alt="Aperçu local de la photo reçue" />
-            <p>{image.file.name}</p>
+            <p>Photo sélectionnée et vérifiée localement.</p>
             <button type="button" onClick={handleRemoveImage}>
               Retirer cette photo
             </button>

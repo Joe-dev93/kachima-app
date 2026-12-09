@@ -4,6 +4,7 @@ import {
   getMessageReference,
   READER_IMAGE_MAX_BYTES,
   validateReaderImage,
+  validateReaderImageContent,
 } from "../src/lib/reader";
 
 test("extrait une référence depuis la route destinataire", () => {
@@ -40,4 +41,45 @@ test("refuse une absence, un format non pris en charge ou une taille invalide", 
     assert.deepEqual(validateReaderImage({ type: "image/jpeg", size }), { valid: false, reason: "too-large" });
   }
   assert.deepEqual(validateReaderImage({ type: "image/jpeg", size: READER_IMAGE_MAX_BYTES + 1 }), { valid: false, reason: "too-large" });
+});
+
+test("vérifie la signature réelle JPEG, PNG et WebP", async () => {
+  const fixtures = [
+    { type: "image/jpeg", bytes: [0xff, 0xd8, 0xff, 0x00] },
+    { type: "image/png", bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
+    { type: "image/webp", bytes: [0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50] },
+  ];
+
+  for (const fixture of fixtures) {
+    const file = new File([new Uint8Array(fixture.bytes)], "photo", { type: fixture.type });
+    assert.deepEqual(await validateReaderImageContent(file), { valid: true });
+  }
+});
+
+test("refuse un fichier dont le contenu ne correspond pas au MIME déclaré", async () => {
+  const htmlDisguisedAsPng = new File(["<html>not an image</html>"], "photo.png", {
+    type: "image/png",
+  });
+  const jpegWithPngMime = new File(
+    [new Uint8Array([0xff, 0xd8, 0xff, 0x00])],
+    "photo.png",
+    { type: "image/png" },
+  );
+
+  assert.deepEqual(await validateReaderImageContent(htmlDisguisedAsPng), {
+    valid: false,
+    reason: "invalid-content",
+  });
+  assert.deepEqual(await validateReaderImageContent(jpegWithPngMime), {
+    valid: false,
+    reason: "invalid-content",
+  });
+});
+
+test("ne lit pas le contenu si les métadonnées sont déjà invalides", async () => {
+  const unsupported = new File(["content"], "photo.gif", { type: "image/gif" });
+  assert.deepEqual(await validateReaderImageContent(unsupported), {
+    valid: false,
+    reason: "unsupported-type",
+  });
 });
