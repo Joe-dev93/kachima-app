@@ -2,6 +2,7 @@
 """KACHIMA-specific smoke test against the pinned OPAQUE-Store threshold reference."""
 
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -19,6 +20,12 @@ PIN = f"{secrets.randbelow(10000):04d}"
 WRONG_PIN = f"{(int(PIN) + 1) % 10000:04d}"
 KEY_ID = b"kachima-threshold-pin-smoke"
 WRAPPED_CONTENT_KEY = b"kachima-wrapped-content-key-test"
+
+
+def credential_appears_as_log_value(line, credential):
+    """Match a credential as a separate log value, not inside opaque IDs."""
+    pattern = rf"(?<![A-Za-z0-9]){re.escape(credential)}(?![A-Za-z0-9])"
+    return re.search(pattern, line) is not None
 
 
 def load_client_config():
@@ -71,6 +78,13 @@ def connected(peers):
 def main():
     if not SERVER_BINARY.is_file():
         raise FileNotFoundError(f"missing OPAQUE-Store test server: {SERVER_BINARY}")
+
+    # Guard the scanner itself against false positives inside opaque hex IDs.
+    for credential in (PIN, WRONG_PIN):
+        if not credential_appears_as_log_value(f"password={credential}", credential):
+            raise AssertionError("PIN log scanner missed a standalone credential")
+        if credential_appears_as_log_value(f"op get {secrets.token_hex(32)}", credential):
+            raise AssertionError("PIN log scanner matched an opaque hexadecimal identifier")
 
     load_client_config()
     processes, logs = start_servers()
@@ -135,7 +149,8 @@ def main():
             matches = [
                 (line_number, line)
                 for line_number, line in enumerate(output.splitlines(), start=1)
-                if PIN in line or WRONG_PIN in line
+                if credential_appears_as_log_value(line, PIN)
+                or credential_appears_as_log_value(line, WRONG_PIN)
             ]
             if matches:
                 # Never expose either test credential in CI output.
