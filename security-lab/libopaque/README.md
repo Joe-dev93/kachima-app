@@ -30,7 +30,9 @@ Le test explicite du vecteur RFC 9807 porte uniquement sur le vecteur réel 1 ; 
 
 ## Portée et limites du test de seuil
 
-Le test utilise le client et le serveur de référence OPAQUE-Store épinglés dans la CI. Le client de référence joue encore le rôle de coordinateur TP-DKG. Les trois serveurs OPAQUE-Store sont trois processus locaux, mais ils ne constituent pas trois domaines d'administration, d'identifiants, de sauvegardes et d'exploitation indépendants.
+Le test utilise les versions épinglées du client et du serveur OPAQUE-Store. Depuis la PR #48 (CI `48513239647`), TP-DKG s'exécute dans un processus coordinateur Python séparé du processus client. Le client conserve le PIN, le secret d'inscription et les clés d'exportation ; le coordinateur reçoit la requête OPAQUE aveuglée, les identifiants publics, puis les enregistrements publics et blobs chiffrés nécessaires à la finalisation. Il génère et distribue encore les parts zéro 3hashTDH via le helper de référence : ce point reste non validé pour la production.
+
+Les trois serveurs OPAQUE-Store et le coordinateur sont des processus distincts sur le même runner CI. Cela ne constitue pas trois domaines d'administration, d'identifiants, de sauvegardes et d'exploitation indépendants, et ne démontre pas un déploiement multi-hôte du coordinateur KACHIMA. Les canaux Noise_XK font partie du TP-DKG exercé, mais l'absence de toute donnée privée dans la mémoire du coordinateur n'a pas fait l'objet d'un audit indépendant.
 
 Le test vérifie l'usage de l'`export_key` sur un blob de démonstration conservé par OPAQUE-Store. KACHIMA devra envelopper localement une clé de contenu et placer cette enveloppe dans la photo, sans stocker le blob sur le serveur.
 
@@ -69,6 +71,8 @@ Le job externe doit :
 
 ## Étape suivante
 
-Construire un banc d'intégration isolé avec un processus coordinateur distinct du processus client/test et trois processus pairs OPAQUE. Vérifier les messages TP-DKG, les canaux Noise_XK pair-à-pair, l'authentification des identités, l'absence de part privée en clair côté coordinateur et le comportement en cas d'abandon. Puis raccorder les parts TOPRF et la part zéro 3hashTDH aux fonctions seuil de libopaque, sans reconstruire la clé OPRF complète côté client ou coordinateur.
+Remplacer le coordinateur de laboratoire par un coordinateur KACHIMA dédié, avec un protocole de contrôle authentifié et une séparation d'exploitation réelle des trois pairs. Auditer les clés d'identité Noise_XK, le routage, la confidentialité des messages, la gestion des abandons et l'absence de parts privées en clair dans la mémoire et les journaux du coordinateur.
 
-Ensuite, démontrer l'enveloppement et le déverrouillage local d'une clé de contenu liée à la référence et transportée dans la photo. Garder le laboratoire isolé : ne pas le connecter aux routes API KACHIMA ni aux données utilisateur avant réussite des tests, validation du protocole et revue indépendante.
+Spécifier et tester séparément la génération et la distribution des parts zéro 3hashTDH ; ne pas conserver sans validation le modèle de dealer du helper OPAQUE-Store. Raccorder les parts TOPRF et les parts zéro aux fonctions seuil de libopaque sans reconstruire la clé OPRF complète côté client ou coordinateur.
+
+Démontrer ensuite l'enveloppement et le déverrouillage local d'une clé de contenu liée à la référence et transportée dans la photo, puis préparer la revue des contrats API. Garder le laboratoire isolé : ne pas le connecter aux routes API KACHIMA ni aux données utilisateur avant réussite des tests, validation du protocole et revue indépendante.
