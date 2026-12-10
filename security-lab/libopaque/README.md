@@ -46,7 +46,7 @@ TP-DKG est non robuste : si un participant abandonne, la cérémonie échoue et 
 
 La structure `TP_DKG_PeerState.share` contient une `TOPRF_Share`. Elle ne doit pas être confondue avec `STP_DKG_PeerState.share[]`, qui contient des parts VSS auxiliaires d'un autre protocole.
 
-La fonction 3hashTDH exige également une part de partage du secret zéro, distincte de la part TOPRF issue du DKG. L'exemple OPAQUE-Store la crée avec `pyoprf.create_shares(bytes([0] * 32), n, threshold)` côté client. Le rôle autorisé à générer et distribuer ces parts reste à spécifier et à valider ; il ne faut pas réutiliser une part VSS STP-DKG comme part zéro.
+La fonction 3hashTDH exige également une part de partage du secret zéro, distincte de la part TOPRF issue du DKG. La PR #50 (CI run `48550713404`) ajoute un test fonctionnel dans lequel trois processus génèrent chacun un polynôme aléatoire de seuil 2 évalué en zéro, échangent par IPC local uniquement les évaluations destinées à chaque pair, additionnent localement les contributions et ne transmettent au parent que des évaluations de groupe partielles. Les trois paires 2-sur-3 interpolent vers l'élément neutre. Cela vérifie l'algèbre du partage zéro additif, mais pas un transport réseau authentifié/chiffré ni le raccordement au serveur OPAQUE. Le helper `client.dkg` de l'exemple OPAQUE-Store continue de générer centralement `pyoprf.create_shares(bytes([0] * 32), n, threshold)` puis d'envoyer chaque part au serveur concerné ; ce mécanisme n'est pas acceptable comme conception de production sans justification et validation supplémentaires. Il faut concevoir la distribution pair-à-pair réelle, puis fournir à chaque serveur sa part locale pour `opaque_CreateRegistrationResponse_core`. Ne pas réutiliser une part VSS STP-DKG comme part zéro.
 
 ## Contrôles effectués par la CI
 
@@ -67,12 +67,12 @@ Le job externe doit :
 - Les APIs de seuil nécessitent un audit de buffers, d'erreurs, de validation, de gestion des sessions et d'effacement mémoire.
 - Les licences sont LGPL-3.0-or-later pour les bibliothèques C ; le paquet npm JavaScript annonce GPL-3.0. Une revue de licence est obligatoire.
 - Les tests amont ne sont pas un audit cryptographique indépendant.
-- Les tests actuels ne valident pas encore l'intégration complète de 3hashTDH, le coordinateur KACHIMA séparé, trois domaines de confiance indépendants, l'enveloppe de contenu dans la photo, la persistance protégée, la rotation des parts, la révocation ou l'anti-abus en ligne.
+- Les tests actuels valident l'algèbre d'un partage zéro additif généré dans trois processus locaux, mais pas son transport réseau authentifié/chiffré ni son intégration au serveur OPAQUE. Ils ne valident pas encore l'intégration complète de 3hashTDH, le coordinateur KACHIMA séparé, trois domaines de confiance indépendants, l'enveloppe de contenu dans la photo, la persistance protégée, la rotation des parts, la révocation ou l'anti-abus en ligne.
 
 ## Étape suivante
 
 Remplacer le coordinateur de laboratoire par un coordinateur KACHIMA dédié, avec un protocole de contrôle authentifié et une séparation d'exploitation réelle des trois pairs. Auditer les clés d'identité Noise_XK, le routage, la confidentialité des messages, la gestion des abandons et l'absence de parts privées en clair dans la mémoire et les journaux du coordinateur.
 
-Spécifier et tester séparément la génération et la distribution des parts zéro 3hashTDH ; ne pas conserver sans validation le modèle de dealer du helper OPAQUE-Store. Raccorder les parts TOPRF et les parts zéro aux fonctions seuil de libopaque sans reconstruire la clé OPRF complète côté client ou coordinateur.
+Remplacer le partage zéro centralisé du helper OPAQUE-Store par une distribution pair-à-pair authentifiée et confidentielle, sans que le coordinateur voie les parts scalaires. Le test IPC local de la PR #50 est uniquement une preuve algébrique/processus ; il ne doit pas être présenté comme un protocole réseau. Fournir ensuite à chaque serveur sa part zéro locale et sa part TOPRF issue du TP-DKG dans `opaque_CreateRegistrationResponse_core` et les fonctions d'authentification 3hashTDH, sans reconstruire la clé OPRF complète côté client ou coordinateur.
 
 Démontrer ensuite l'enveloppement et le déverrouillage local d'une clé de contenu liée à la référence et transportée dans la photo, puis préparer la revue des contrats API. Garder le laboratoire isolé : ne pas le connecter aux routes API KACHIMA ni aux données utilisateur avant réussite des tests, validation du protocole et revue indépendante.
