@@ -90,7 +90,7 @@ def create_with_stable_server_identity(mux, pin, key_id, protected_blob):
         threshold, len(registration_responses), combined
     )
     per_server_responses = client.split_by_n(
-        combined, len(registration_responses)
+        combined, client.opaque.OPAQUE_REGISTER_PUBLIC_LEN
     )
 
     records = []
