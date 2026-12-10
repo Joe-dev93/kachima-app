@@ -9,7 +9,6 @@ independent hosts, malicious-security robustness, or production deployment.
 import multiprocessing
 import queue
 import secrets
-import time
 from itertools import combinations
 
 import pyoprf
@@ -76,6 +75,7 @@ def main():
     # Use a valid blinded Ristretto point as a common evaluation input.
     _, alpha = pyoprf.blind(b"KACHIMA 3hashTDH zero-share distribution test")
     ssid_s = secrets.token_bytes(32)
+    # Test fixture only: production key shares must come from the peer DKG.
     oprf_key = pyoprf.keygen()
     oprf_key_shares = pyoprf.create_shares(oprf_key, N, THRESHOLD)
     processes = [
