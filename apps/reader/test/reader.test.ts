@@ -151,11 +151,47 @@ test("libère la ressource décodée après validation", async () => {
   let closed = false;
 
   const result = await validateReaderImageDecoded(file, async () => ({
+    width: 1920,
+    height: 1080,
     close: () => { closed = true; },
   }));
 
   assert.deepEqual(result, { valid: true });
   assert.equal(closed, true);
+});
+
+test("refuse les images décodées dont les dimensions dépassent les limites", async () => {
+  const file = new File(
+    [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+    "oversized.png",
+    { type: "image/png" },
+  );
+  let closed = false;
+
+  const result = await validateReaderImageDecoded(file, async () => ({
+    width: 12_001,
+    height: 1,
+    close: () => { closed = true; },
+  }));
+
+  assert.deepEqual(result, { valid: false, reason: "dimensions-too-large" });
+  assert.equal(closed, true);
+});
+
+test("accepte une image décodée juste sous la limite de pixels", async () => {
+  const file = new File(
+    [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+    "large.png",
+    { type: "image/png" },
+  );
+
+  const result = await validateReaderImageDecoded(file, async () => ({
+    width: 6_000,
+    height: 4_000,
+    close: () => undefined,
+  }));
+
+  assert.deepEqual(result, { valid: true });
 });
 
 test("ne tente pas de décoder un fichier dont la signature est invalide", async () => {
