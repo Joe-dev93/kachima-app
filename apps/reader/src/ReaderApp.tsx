@@ -20,6 +20,9 @@ function getImageError(reason: string): string {
   if (reason === "invalid-content") {
     return "Le contenu du fichier ne correspond pas à une image JPEG, PNG ou WebP valide.";
   }
+  if (reason === "dimensions-too-large") {
+    return "Cette image dépasse les dimensions prises en charge (12 000 pixels par côté et 24 mégapixels au total).";
+  }
   return "Image vide ou supérieure à 15 Mo.";
 }
 
