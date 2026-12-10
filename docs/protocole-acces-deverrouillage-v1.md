@@ -179,7 +179,7 @@ Le fait que le code soit communiqué séparément de la photo ne supprime pas le
 
 ## 8. Arbitrages techniques restant à établir
 
-La candidate OPAQUE est identifiée, mais aucun protocole n'est encore approuvé pour implémentation. Les arbitrages restants portent sur son modèle de confiance et son exploitation, pas sur le parcours utilisateur :
+La cible OPAQUE + OPRF à seuil 2-sur-3 est approuvée par l'utilisateur. En revanche, la composition exacte (OPAQUE/TOPRF), le DKG compatible, le partage `zero` 3hashTDH, les wrappers et le modèle d'exploitation restent à démontrer avant toute implémentation de production. Les arbitrages restants portent sur le modèle de confiance et l'exploitation, pas sur le parcours utilisateur :
 
 - KACHIMA accepte-t-il le risque résiduel d'une compromission complète d'un serveur OPAQUE unique, ou faut-il concevoir une architecture OPRF à seuil multi-serveurs pour résister à la compromission d'un seul domaine ?
 - La connexion obligatoire au service KACHIMA à la création et à chaque lecture est-elle acceptable ?
