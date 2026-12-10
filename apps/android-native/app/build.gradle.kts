@@ -14,6 +14,7 @@ fun String.asBuildConfigLiteral(): String =
 android {
     namespace = "com.kachima.app"
     compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.kachima.app"
