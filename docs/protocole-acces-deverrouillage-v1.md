@@ -1,6 +1,6 @@
 # Spécification de sécurité — accès et déverrouillage KACHIMA
 
-**Statut :** proposition de conception à examiner ; aucune primitive ni aucun protocole n'est encore approuvé pour implémentation.  
+**Statut :** décision utilisateur du 10 décembre 2026 : cible OPAQUE + OPRF à seuil 2-sur-3 sur trois serveurs indépendants approuvée. Cette approbation fixe le niveau de seuil attendu ; elle ne vaut pas adoption d'une bibliothèque, validation du DKG exact, du protocole de génération/distribution, des wrappers, du déploiement ou autorisation de mise en production.  
 **Périmètre :** protection du secret embarqué dans la photo, vérification de l'accès, rôle du code à quatre chiffres et articulation avec l'autorisation serveur.  
 **Règle de blocage :** ne pas modifier les DTO, les schémas HTTP, OpenAPI ou le code cryptographique avant validation de cette spécification.
 
@@ -92,7 +92,7 @@ Cette propriété offre une piste qui respecte le parcours existant : le code à
 - Limite : OPAQUE ne supprime pas les attaques en ligne ; le service doit limiter et comptabiliser les tentatives.
 - Limite : la RFC 9807 est un document informatif de l'IRTF, pas une norme Internet sur la voie Standards Track. La bibliothèque, ses versions, son audit et son intégration Web/mobile doivent être évalués avant toute adoption.
 
-**Statut : candidate prioritaire à l'étude, pas encore approuvée ni implémentée.**
+**Statut : cible d'architecture approuvée le 10 décembre 2026 ; intégration non encore validée ni implémentée.**
 
 ## 5. Orientation technique issue de l'étude — candidate OPAQUE
 
@@ -179,7 +179,7 @@ Le fait que le code soit communiqué séparément de la photo ne supprime pas le
 
 ## 8. Arbitrages techniques restant à établir
 
-La candidate OPAQUE est identifiée, mais aucun protocole n'est encore approuvé pour implémentation. Les arbitrages restants portent sur son modèle de confiance et son exploitation, pas sur le parcours utilisateur :
+La cible OPAQUE + OPRF à seuil 2-sur-3 est approuvée par l'utilisateur. En revanche, la composition exacte (OPAQUE/TOPRF), le DKG compatible, le partage `zero` 3hashTDH, les wrappers et le modèle d'exploitation restent à démontrer avant toute implémentation de production. Les arbitrages restants portent sur le modèle de confiance et l'exploitation, pas sur le parcours utilisateur :
 
 - KACHIMA accepte-t-il le risque résiduel d'une compromission complète d'un serveur OPAQUE unique, ou faut-il concevoir une architecture OPRF à seuil multi-serveurs pour résister à la compromission d'un seul domaine ?
 - La connexion obligatoire au service KACHIMA à la création et à chaque lecture est-elle acceptable ?
@@ -230,16 +230,17 @@ La publication TOPPSS (Jarecki, Kiayias, Krawczyk et Xu, ACNS 2017) décrit une 
 | `@serenity-kit/opaque` | Implémentation JavaScript/WASM basée sur `opaque-ke`, ciblant RFC 9807 ; le projet publie un rapport de revue de sécurité 7ASecurity. | Modèle OPAQUE standard à serveur unique ; pas d'intégration TOPRF à seuil annoncée. Vérifier précisément la version couverte par le rapport et les surfaces Web/mobile avant adoption. |
 | `github.com/bytemare/opaque` | Implémentation Go de RFC 9807 ; expose un paramètre OPRF par client. | Le code évalué effectue l'évaluation OPRF dans le serveur OPAQUE ; l'API examinée ne fournit pas une intégration TOPRF prête à l'emploi. Pas d'audit indépendant confirmé dans son README. |
 | `github.com/bytemare/voprf` | Implémente RFC 9497 et annonce TOPRF selon TOPPSS. | Brique cryptographique Go distincte ; son intégration à OPAQUE, au protocole KACHIMA et à une architecture multi-domaines reste à construire et à vérifier. |
-| `github.com/bytemare/dkg` | Génération distribuée de clés, sans dealer de confiance, destinée notamment aux OPRF. | Exige des canaux authentifiés et confidentiels entre participants et une exploitation multi-opérateurs rigoureuse. La version actuelle examinée utilise Go 1.26.3 et `ecc` v0.10.0, alors que le TOPRF épinglé dans le laboratoire utilise Go 1.24.2 et `ecc` v0.9.0 ; leur compatibilité reste à démontrer. |
+| `github.com/bytemare/dkg` | Génération distribuée de clés, sans dealer de confiance, destinée notamment aux OPRF ; seuil 2-sur-3 accepté par le DKG. | La version actuelle utilise `ecc` v0.10.0 alors que le TOPRF épinglé utilise `ecc` v0.9.0. Leur import direct dans un même graphe Go échoue à la compilation sur les signatures `HashToScalar`/`HashToGroup. Ce n'est pas la voie d'intégration retenue à ce stade. |
+| `stef/liboprf` TP-DKG | DKG intégré à la famille OPRF/TOPRF ; son protocole TP-DKG accepte `2 ≤ t < n`, donc trois participants avec seuil deux. Les parts entre pairs sont transmises sur des canaux Noise_XK ; le coordinateur relaie les messages. | Protocole non robuste : l'abandon d'un participant impose de recommencer. Le coordinateur, les processus séparés et les domaines de confiance doivent être évalués ; le test amont simule tout dans un seul processus. |
 | `mmou/threshold-OPAQUE` | Prototype public de seuil OPAQUE repéré pendant la recherche. | Le projet se déclare expérimental et non audité ; ne pas l'intégrer à la production. |
 
 ### 11.3. Conséquence d'architecture
 
 OPAQUE seul ne répond pas à l'objectif renforcé de résistance à la compromission complète d'un serveur. Pour tester cet objectif, le prototype devra remplacer l'évaluation OPRF mono-serveur par une évaluation OPRF à seuil, sans modifier le code saisi par l'utilisateur ni ajouter de second secret.
 
-Hypothèse de laboratoire initiale : **2 serveurs sur 3 nécessaires à une évaluation** (tolérance théorique à la compromission d'un seul participant, sous réserve de la définition exacte du protocole et de ses hypothèses). Les trois participants doivent être isolés dans des domaines d'administration, d'identifiants, de sauvegardes et d'exploitation réellement indépendants. Trois processus sur la même machine ou sous le même compte administrateur ne constituent pas une séparation de confiance.
+Décision utilisateur du 10 décembre 2026 : **la cible KACHIMA est 2 serveurs sur 3 nécessaires à une évaluation**, avec trois domaines d'administration, d'identifiants, de sauvegardes et d'exploitation réellement indépendants. Trois processus sur la même machine ou sous le même compte administrateur ne constituent pas une séparation de confiance.
 
-Cette configuration est un paramètre de prototype, pas une décision de déploiement. Elle doit être évaluée contre la disponibilité, les pannes, la collusion, la rotation des parts, la génération distribuée des clés et les attaques en ligne.
+Cette approbation ne valide pas encore les mécanismes de DKG, les canaux, le coordonnateur, la disponibilité, la rotation des parts, la tolérance aux pannes, les collusions ni l'anti-abus en ligne. Ces points restent à démontrer dans le laboratoire puis dans la conception d'exploitation.
 
 ### 11.4. Tests de sécurité obligatoires du prototype
 
@@ -256,12 +257,12 @@ Cette configuration est un paramètre de prototype, pas une décision de déploi
 
 ### 11.5. Décision de travail
 
-- **Candidat de recherche :** OPAQUE (RFC 9807) avec OPRF à seuil (TOPRF/TOPPSS), clé d'exportation conservée côté client et clé de contenu aléatoire enveloppée localement.
+- **Cible approuvée par l'utilisateur :** OPAQUE (RFC 9807) avec OPRF à seuil 2-sur-3 sur trois serveurs indépendants, clé d'exportation conservée côté client et clé de contenu aléatoire enveloppée localement.
 - **Prototype TOPRF — premier sous-lot terminé :** `security-lab/toprf` vérifie les combinaisons 2-sur-3 et 3-sur-3, ainsi que l'insuffisance d'une seule part. Les dépendances sont verrouillées et la CI `47625059987` est verte. Le test utilise `secret-sharing.Shard` avec un dealer centralisé de test ; il ne valide pas le DKG ni l'indépendance réelle des participants.
-- **Prochaine étape du prototype :** intégrer `bytemare/dkg` et vérifier la compatibilité de ses types et dépendances avec le TOPRF épinglé. Le DKG examiné est sur Go 1.26.3 / `ecc` v0.10.0 ; le TOPRF actuel est sur Go 1.24.2 / `ecc` v0.9.0. Ne pas forcer une mise à niveau sans exécuter les tests d'intégration.
+- **DKG 2-sur-3 — candidat intégré identifié :** `liboprf` fournit TP-DKG et son Makefile de tests exécute `tp-dkg 3 2`. La CI KACHIMA du 10 décembre 2026 (`48507167270`) a réussi ce test dans `make test`. Il s'agit d'une simulation TP + trois pairs dans un seul processus, avec réseau en mémoire ; elle ne démontre pas encore trois serveurs indépendants. TP-DKG est non robuste : si un pair abandonne, la cérémonie doit être recommencée. Le rôle du coordinateur et le transport Noise_XK doivent être testés entre processus séparés.
 - **OPAQUE :** ensuite seulement, vérifier comment remplacer les évaluations OPRF mono-serveur dans l'implémentation OPAQUE sans modifier les étapes client RFC 9807. `@serenity-kit/opaque` reste une référence client JavaScript/WASM, sans supposer qu'il prend en charge le seuil.
 - **Pas de production :** aucune bibliothèque n'est adoptée pour la production à ce stade. Le prototype doit être interopérable, testable et soumis à une revue indépendante avant de figer les contrats et d'activer les routes.
-- **Prochaine tâche concrète :** réaliser un DKG 2-sur-3 isolé, puis vérifier que les parts générées peuvent être consommées par `bytemare/voprf` sans reconstruction centralisée de la clé. Ne pas brancher ce banc d'essai au serveur KACHIMA ni aux données réelles.
+- **Prochaine tâche concrète :** remplacer le TP piloté par le client dans le test OPAQUE-Store par un coordinateur distinct, puis exécuter TP-DKG 3/2 avec trois processus pairs séparés. Vérifier l'acheminement des parts uniquement sur les canaux Noise_XK, l'absence de part en clair côté coordinateur, la tolérance d'une compromission d'un pair, et le comportement en cas d'abandon. Ensuite seulement, raccorder les parts TOPRF et la part `zero` 3hashTDH aux fonctions seuil de libopaque. Ne pas brancher ce banc d'essai au serveur KACHIMA ni aux données réelles.
 
 ## Références techniques consultées
 
@@ -291,7 +292,7 @@ Une piste plus intégrée a été identifiée après la première incompatibilit
 
 ### 12.3. Conséquence pour KACHIMA
 
-Cette piste pourrait fournir une voie plus directe que l'assemblage séparé de `bytemare/dkg` et `bytemare/voprf`, dont les versions examinées de `ecc` sont incompatibles. Elle n'est pas encore choisie.
+Cette piste est plus directement intégrée que l'assemblage séparé de `bytemare/dkg` et `bytemare/voprf`, dont les versions examinées de `ecc` ne peuvent pas être compilées ensemble dans le même graphe Go. La présence de TP-DKG 3/2 en amont en fait un candidat de laboratoire pertinent, pas encore une architecture de production choisie.
 
 Le modèle fonctionnel à tester reste :
 - le code de quatre chiffres est utilisé uniquement côté client dans le PAKE ;
@@ -317,11 +318,13 @@ Le job CI complet `47628081264` a réussi sur les commits amont épinglés :
 
 Ce test valide un flux d'intégration de référence et l'usage de l'`export_key`. Il ne valide pas encore l'architecture de production KACHIMA : le test utilise le mécanisme TP-DKG de l'exemple OPAQUE-Store, dans lequel le client joue le rôle de tiers de confiance pour la génération des parts. Ce choix n'est pas accepté pour la production. Le test stocke également un blob de démonstration côté serveurs ; KACHIMA doit, lui, placer l'enveloppe de la clé de contenu dans la photo.
 
+**Résultat complémentaire TP-DKG 3/2 :** le `make test` amont de `liboprf` exécute explicitement `(ulimit -s 66000; ./tp-dkg 3 2)`. Cette commande a réussi dans le job C de la CI KACHIMA `48507167270`. Le test utilise trois pairs et le coordinateur dans un seul processus, avec réseau simulé en mémoire ; il confirme le fonctionnement du protocole 3/2 dans le harnais, pas l'isolation réelle des trois serveurs.
+
 **Résultat complémentaire du test STP-DKG 5/2 :** après échec avec la limite de pile par défaut (segfault, code 139), le même binaire amont termine avec succès lorsque la CI applique `ulimit -s 1966000`, comme dans le test amont 9/4. Le harnais affiche son marqueur final `ewige blumenkraft!!5!` sans cheater détecté. La correction est intégrée dans la CI ; la CI de validation PR `47628629695` et la CI post-fusion `47629016994` sont vertes. Ce résultat porte uniquement sur le harnais : coordonnateur STP et cinq pairs sont simulés dans un seul processus, avec réseau en mémoire. Le rôle de confiance du STP, les communications entre serveurs indépendants et les garanties de l'architecture distribuée restent à démontrer.
 
 ### 12.5. Limites de sécurité qui restent à résoudre
 
-1. **Dépendance au tiers de confiance DKG :** remplacer le TP-DKG piloté par le client par une génération distribuée côté serveurs, sans qu'un participant unique connaisse la clé OPRF complète. Étudier le STP-DKG de liboprf et ses hypothèses de confiance.
+1. **Coordinateur DKG :** remplacer le TP-DKG piloté par le client dans l'exemple OPAQUE-Store par un coordinateur KACHIMA distinct des trois nœuds OPRF. Le TP-DKG doit seulement relayer les messages ; les parts privées restent chiffrées de pair à pair via Noise_XK. Vérifier cette propriété dans un test multi-processus, puis documenter le risque de disponibilité lié au protocole non robuste.
 2. **Faible entropie du PIN :** quatre chiffres ne représentent que 10 000 possibilités. Le PAKE et le seuil empêchent qu'une photo seule fournisse un vérificateur hors ligne ; toutefois, la compromission du nombre de parts suffisant, avec les enregistrements associés, peut rendre une attaque par dictionnaire hors ligne possible. Cette limite doit être intégrée au modèle de menace et aux exigences d'exploitation. Si l'attaquant possède à la fois la photo et le code communiqué séparément, les tentatives en ligne doivent être contenues par une limitation distribuée, atomique et résistante au contournement.
 3. **Enveloppe locale KACHIMA :** démontrer que l'expéditeur et le destinataire obtiennent le même `export_key`, dérivent localement une clé d'enveloppement avec un contexte lié à la référence du message, et peuvent envelopper/désenvelopper une clé de contenu aléatoire dans la photo. Aucun blob de contenu ne doit être stocké sur le serveur.
 4. **Persistance serveur :** spécifier le stockage protégé des enregistrements OPAQUE, des parts OPRF et des parts auxiliaires ; définir chiffrement au repos, séparation des clés, rotation, révocation, expiration et purge.
@@ -333,4 +336,4 @@ Ce test valide un flux d'intégration de référence et l'usage de l'`export_key
 
 Construire le banc d'intégration DKG/OPAQUE dans un laboratoire isolé, sans tiers de confiance client pour la génération de la clé OPRF. Utiliser 5/2 uniquement comme scénario expérimental accepté par cette version de STP-DKG, sans le considérer comme une topologie de production. D'abord établir le rôle exact du coordonnateur STP, ses hypothèses de confiance, les garanties de liveness et les comportements face aux pannes/collusions. Puis connecter le scalaire de `STP_DKG_PeerState.share[0]` au callback `keygen` de `opaque_CreateRegistrationResponse_core`. Pour 3hashTDH, fournir séparément une `TOPRF_Share` du partage aléatoire du secret zéro, à l'index correspondant au participant ; ne pas réutiliser `share[1]`, qui est la part de masquage VSS. Fournir un `ssid_S` commun à tous les serveurs et spécifique à chaque opération OPAQUE. Valider l'inscription et l'authentification avec les parts séparées, le seuil exact, le refus sous le seuil, et l'absence de reconstruction de la clé OPRF complète côté client. La génération et la distribution des parts zéro, le transport des messages, la persistance et la rotation sont des points de conception à prouver, pas à supposer.
 
-Le STP-DKG épinglé refuse 2-sur-3 (`t >= 2`, `n >= 2*t+1`). Si KACHIMA impose trois nœuds avec un seuil 2-sur-3, évaluer un DKG différent, compatible avec cette exigence. Après validation du banc DKG/OPAQUE, réaliser le test d'enveloppe locale de la clé de contenu dans le paquet photo, puis définir la persistance protégée. Ne pas raccorder ces composants aux routes API ni aux données utilisateur avant validation de ces lots.
+Le STP-DKG épinglé dans `liboprf` refuse 2-sur-3 (`t >= 2`, `n >= 2*t+1`) et ne répond donc pas à la cible approuvée. Le DKG `bytemare/dkg` est évalué comme alternative car sa spécification accepte `t ≤ n` et ses ciphersuites incluent Ristretto255 ; son interopérabilité effective avec TOPRF est en cours de test. Après validation du banc DKG/TOPRF, il faudra encore démontrer le partage distribué `zero` de 3hashTDH, le rôle et la confiance du coordonnateur, puis l'intégration OPAQUE. Ensuite seulement : test d'enveloppe locale de la clé de contenu dans le paquet photo, persistance protégée et révision des contrats API. Ne pas raccorder ces composants aux routes API ni aux données utilisateur avant validation de ces lots.
