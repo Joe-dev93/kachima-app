@@ -45,7 +45,7 @@ export function validateDecodedImageDimensions(width: number, height: number): b
  * A reference identifies a message; it does not authorize access to it.
  */
 export function getMessageReference(path: string): string | undefined {
-  const match = /^\\/read\\/([^/]+)\\/?$/.exec(path);
+  const match = /^\/read\/([^/]+)\/?$/.exec(path);
   if (!match) return undefined;
 
   try {
@@ -53,7 +53,7 @@ export function getMessageReference(path: string): string | undefined {
     if (
       !reference ||
       reference.length > 256 ||
-      /[\\\\/\\u0000-\\u001f\\u007f]/.test(reference)
+      /[\\/\u0000-\u001f\u007f]/.test(reference)
     ) {
       return undefined;
     }
