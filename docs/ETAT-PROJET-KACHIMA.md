@@ -1,6 +1,6 @@
 # État de référence du projet KACHIMA
 
-**Dernière vérification :** 9 décembre 2026 — après fusion de la PR #32 ; HEAD `12350ee7c7587b3b86c8f882bfbf37a750d3769d`  
+**Dernière vérification :** 10 décembre 2026 — après fusion des PR #39, #43, #54 et #55 ; HEAD `2838c884d82d324b401cad1b12bfa02e30ed8fe1`  
 **Branche :** `main`  
 **Dernier commit de code de l'API :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
 **Dernier commit du banc d'essai sécurité :** `c54a7e1f5e52b37534baf645461aec685c39455a` — test d'intégration OPAQUE à seuil 2-sur-3 et vérification PIN quatre chiffres.  
@@ -28,7 +28,7 @@ Ce document est le point de reprise opérationnel. Il prévaut sur les anciens r
 - La photo, le paquet secret embarqué et le message en clair ne doivent pas être transmis au serveur.
 - Le serveur gère uniquement les métadonnées autorisées, les contrôles d'accès, le cycle de vie et les protections anti-abus.
 - Le code à quatre chiffres n'est pas une clé cryptographique.
-- Stack validée dans ADR-002 : React Native/Expo/TypeScript, React/TypeScript pour le lecteur Web, Node/Fastify, PostgreSQL, Redis et monorepo.
+- Socle historique ADR-002 : React Native/Expo/TypeScript, React/TypeScript pour le lecteur Web, Node/Fastify, PostgreSQL, Redis et monorepo. La cible Android a depuis été explicitement migrée vers Kotlin + Jetpack Compose par ADR-003 et la PR #43 ; ne pas présenter Expo comme la cible Android finale.
 
 ## 3. Éléments réalisés et présents dans le dépôt
 
@@ -242,3 +242,34 @@ Le chantier de sécurité reste distinct et bloquant pour le parcours complet : 
 
 | 2026-12-09 | PR #31 fusionnée : synchronisation du document central après les PR #29 et #30. CI de la PR #31 réussie sur les quatre jobs. | [PR #31](https://github.com/Joe-dev93/kachima-app/pull/31), commit `acd360d61b1b1b03180142e1f6710f6094a0a8ca`, CI `48272891339` |
 | 2026-12-09 | PR #32 fusionnée : contrôle de signature JPEG/PNG/WebP côté mobile avant copie en cache ; tests unitaires dédiés. CI PR 4/4 verte ; build APK PR en cours. | [PR #32](https://github.com/Joe-dev93/kachima-app/pull/32), commit `12350ee7c7587b3b86c8f882bfbf37a750d3769d`, CI `48273494551`, Android `48273494526` |
+
+
+## 10. Mise à jour vérifiée — 10 décembre 2026 (PR #39 à #55)
+
+**HEAD de référence :** `2838c884d82d324b401cad1b12bfa02e30ed8fe1` sur `main`.
+
+- **PR #39** : tests des limites de dimensions décodées du lecteur fusionnés ; CI post-fusion #313 (run `48500491264`) réussie.
+- **PR #43** : fondation Android native Kotlin + Jetpack Compose fusionnée (merge commit `10c378aa39ff2295b93896b715b241c795b9ffc0`). Elle ne constitue pas le parcours complet.
+- **PR #49 à #52** : tests de distribution de partage zéro et d'équivalence 3hashTDH/OPRF pour les trois paires 2-sur-3 ; preuves de laboratoire uniquement, pas de transport pair-à-pair réseau ni de DKG de production.
+- **PR #53** : audit du callback OPAQUE keygen et du chemin d'authentification fusionné ; audit documentaire uniquement.
+- **PR #54** : écran expéditeur Compose, sélection et validation d'image, aperçu borné en mémoire, brouillon local Unicode et `FLAG_SECURE`. Tests Kotlin et compilation APK debug réussis. Le partage reste désactivé ; aucun message sécurisé réel n'est créé.
+- **PR #55** : pipeline protégé préparant la signature Release, `assembleRelease` et `apksigner verify`, fusionné sur le commit courant. Le job est volontairement conditionné à la variable GitHub `KACHIMA_RELEASE_ENABLED=true` et aux secrets du keystore. Aucun APK Release signée n'a encore été produite ni vérifiée.
+- La CI de PR #55 a réussi : Android native run `48567708044` et CI KACHIMA run `48567707879`, tous les jobs terminés avec succès.
+
+### État Android natif après PR #54/#55
+
+Le module `apps/android-native` contient maintenant la fondation Kotlin/Compose, `FLAG_SECURE`, validation JPEG/PNG/WebP avec limites 12 000 px / 24 MP, aperçu mémoire sous-échantillonné, brouillon local limité à 500 points de code Unicode, et configuration `API_BASE_URL` / `READER_BASE_URL`. La pipeline Release est préparée mais reste inactive sans secrets et variable de dépôt. Le partage `Intent.ACTION_SEND` n'est pas activé car aucune référence de message sécurisée réelle n'est disponible.
+
+### Prochaine tâche sécurité
+
+Poursuivre le banc d'intégration isolé DKG/OPAQUE décrit en section 12.6 et dans `docs/audit-integration-opaque-keygen-v1.md` : raccorder dans un test C les parts TP-DKG locales au callback d'inscription et au record serveur d'authentification, en maintenant la séparation stricte entre scalaire TOPRF et part zéro 3hashTDH. Le coordinateur ne doit recevoir aucune part scalaire privée. Conserver les tests hors des routes API et des données utilisateur. Ne pas modifier les DTO, OpenAPI, schémas SQL ou activer les routes métier tant que ce banc et le protocole de remise du secret ne sont pas validés.
+
+### Critères finaux de livraison
+
+1. PR #39 et CI : validés.
+2. Routes API sensibles, idempotence, anti-brute-force, révocation et zéro donnée sensible en clair dans PostgreSQL : non réalisés / bloqués par validation du protocole.
+3. Application Kotlin/Compose, `FLAG_SECURE` et validation d'image : fondation réalisée ; partage natif réel encore à raccorder.
+4. Parcours bout-en-bout expéditeur → lecteur → PIN → déchiffrement → 15 secondes → révocation : non réalisé.
+5. `./gradlew assembleRelease` et `apksigner verify` sur l'APK finale signée : pipeline préparée, exécution et artefact final non validés.
+
+Ne pas recommencer les contrôles déjà verts sans changement de code ou défaut reproduit. Mettre à jour cette section après chaque lot effectivement fusionné.
