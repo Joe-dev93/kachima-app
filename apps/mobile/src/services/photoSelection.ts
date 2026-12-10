@@ -82,3 +82,23 @@ export function hasValidPhotoSignature(
     bytes[10] === 0x42 &&
     bytes[11] === 0x50;
 }
+
+
+// Keep native decoding within a bounded memory budget before asking Android
+// to load the image. 24 megapixels is approximately 96 MB at 4 bytes/pixel.
+export const MAX_PHOTO_PIXELS = 24_000_000;
+export const MAX_PHOTO_DIMENSION = 12_000;
+
+export function validatePhotoDimensions(width: number, height: number): void {
+  if (
+    !Number.isSafeInteger(width) ||
+    !Number.isSafeInteger(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    width > MAX_PHOTO_DIMENSION ||
+    height > MAX_PHOTO_DIMENSION ||
+    width * height > MAX_PHOTO_PIXELS
+  ) {
+    throw new Error("Les dimensions de cette image ne sont pas prises en charge.");
+  }
+}

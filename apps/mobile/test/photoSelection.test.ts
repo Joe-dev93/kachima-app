@@ -4,6 +4,7 @@ import {
   hasValidPhotoSignature,
   MAX_PHOTO_BYTES,
   validatePhotoAsset,
+  validatePhotoDimensions,
 } from "../src/services/photoSelection";
 
 test("accepts supported image MIME types and the 15 MB boundary", () => {
@@ -42,4 +43,18 @@ test("rejects content whose signature does not match the declared MIME type", ()
   assert.equal(hasValidPhotoSignature("image/png", jpeg), false);
   assert.equal(hasValidPhotoSignature("image/jpeg", new Uint8Array([0xff, 0xd8])), false);
   assert.equal(hasValidPhotoSignature("image/webp", new Uint8Array([0x52, 0x49, 0x46, 0x46])), false);
+});
+
+test("accepts image dimensions within the native decoding budget", () => {
+  assert.doesNotThrow(() => validatePhotoDimensions(4000, 6000));
+  assert.doesNotThrow(() => validatePhotoDimensions(12000, 2000));
+});
+
+test("rejects invalid or oversized image dimensions before native decoding", () => {
+  assert.throws(() => validatePhotoDimensions(0, 100));
+  assert.throws(() => validatePhotoDimensions(-1, 100));
+  assert.throws(() => validatePhotoDimensions(1.5, 100));
+  assert.throws(() => validatePhotoDimensions(Number.NaN, 100));
+  assert.throws(() => validatePhotoDimensions(12001, 1));
+  assert.throws(() => validatePhotoDimensions(6000, 5000));
 });

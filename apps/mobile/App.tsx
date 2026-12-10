@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { SafeAreaView, StatusBar, StyleSheet } from "react-native";
+import { Image, SafeAreaView, StatusBar, StyleSheet } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { File, FileMode, Paths } from "expo-file-system";
 import { MessageReadyContainer } from "./src/containers/MessageReadyContainer";
 import {
   hasValidPhotoSignature,
   validatePhotoAsset,
+  validatePhotoDimensions,
 } from "./src/services/photoSelection";
 import { createSelectionRequestTracker } from "./src/services/selectionRequest";
 
@@ -93,6 +94,9 @@ export default function App() {
         sizeBytes: asset.fileSize ?? sourceFile.size,
       });
 
+      // Reject extreme dimensions from picker metadata before native decoding.
+      validatePhotoDimensions(asset.width, asset.height);
+
       // Read only the header, not the complete photo, before accepting it.
       const headerHandle = sourceFile.open(FileMode.ReadOnly);
       let header: Uint8Array;
@@ -125,6 +129,28 @@ export default function App() {
 
       if (!destination.exists || !destination.uri.startsWith("file://")) {
         throw new Error("La copie locale de la photo a échoué.");
+      }
+
+      // Ask the platform image loader to parse the copied file before preview.
+      // A failure rejects truncated or otherwise undecodable image content.
+      await new Promise<void>((resolve, reject) => {
+        Image.getSize(
+          destination!.uri,
+          (width, height) => {
+            try {
+              validatePhotoDimensions(width, height);
+              resolve();
+            } catch (error) {
+              reject(error);
+            }
+          },
+          reject,
+        );
+      });
+
+      if (!selectionRequestRef.current.isCurrent(requestId)) {
+        removePartialCopy();
+        return;
       }
 
       setPhoto({
