@@ -22,7 +22,7 @@ SHARE_TIMEOUT_SECONDS = 20
 PROCESS_TIMEOUT_SECONDS = 30
 
 
-def zero_share_contributor(peer_index, inboxes, alpha, result_queue):
+def zero_share_contributor(peer_index, key_share, inboxes, alpha, ssid_s, result_queue):
     """Contribute one independently sampled zero polynomial from one process."""
     try:
         # Each peer samples its own random polynomial with constant term zero.
@@ -49,9 +49,20 @@ def zero_share_contributor(peer_index, inboxes, alpha, result_queue):
             )
         combined_zero_share = bytes([expected_index]) + combined_scalar
 
-        # Return only a partial group evaluation, never the scalar share.
-        partial = pyoprf.evaluate(combined_zero_share[1:], alpha)
-        result_queue.put(("ok", bytes([expected_index]) + partial))
+        # Return only group evaluations, never the scalar zero share.
+        zero_partial = pyoprf.evaluate(combined_zero_share[1:], alpha)
+        hashtdh_partial = pyoprf._3hashtdh(
+            key_share, combined_zero_share, alpha, ssid_s
+        )
+        result_queue.put(
+            (
+                "ok",
+                (
+                    bytes([expected_index]) + zero_partial,
+                    hashtdh_partial,
+                ),
+            )
+        )
     except BaseException as error:
         result_queue.put(("error", f"{type(error).__name__}: {error}"))
         raise
@@ -64,10 +75,13 @@ def main():
 
     # Use a valid blinded Ristretto point as a common evaluation input.
     _, alpha = pyoprf.blind(b"KACHIMA 3hashTDH zero-share distribution test")
+    ssid_s = secrets.token_bytes(32)
+    oprf_key = pyoprf.keygen()
+    oprf_key_shares = pyoprf.create_shares(oprf_key, N, THRESHOLD)
     processes = [
         context.Process(
             target=zero_share_contributor,
-            args=(index, inboxes, alpha, results),
+            args=(index, oprf_key_shares[index], inboxes, alpha, ssid_s, results),
             name=f"kachima-zero-share-peer-{index + 1}",
         )
         for index in range(N)
@@ -94,27 +108,37 @@ def main():
             if process.exitcode != 0:
                 raise RuntimeError(f"{process.name} exited with {process.exitcode}")
 
-        partials.sort(key=lambda part: part[0])
-        if [part[0] for part in partials] != [1, 2, 3]:
+        partials.sort(key=lambda item: item[0][0])
+        if [item[0][0] for item in partials] != [1, 2, 3]:
             raise AssertionError("partial evaluations have unexpected participant IDs")
 
-        # Any two contributions must interpolate the zero polynomial at x=0.
-        outputs = []
-        for pair in combinations(partials, THRESHOLD):
-            output = pyoprf.thresholdmult(list(pair))
-            outputs.append(output)
-            if output != bytes(pysodium.crypto_core_ristretto255_BYTES):
+        zero_partials = [item[0] for item in partials]
+        hashtdh_partials = [item[1] for item in partials]
+        expected_oprf = pyoprf.evaluate(oprf_key, alpha)
+
+        # Any two zero-share evaluations must interpolate to the identity.
+        # The 3hashTDH partials must interpolate to the ordinary OPRF result.
+        for indexes in combinations(range(N), THRESHOLD):
+            zero_pair = [zero_partials[index] for index in indexes]
+            zero_result = pyoprf.thresholdmult(zero_pair)
+            if zero_result != bytes(pysodium.crypto_core_ristretto255_BYTES):
                 raise AssertionError(
                     f"zero-sharing interpolation failed for pair "
-                    f"{tuple(part[0] for part in pair)}"
+                    f"{tuple(part[0] for part in zero_pair)}"
                 )
 
-        if len(set(outputs)) != 1:
-            raise AssertionError("2-of-3 zero-sharing outputs are inconsistent")
+            hashtdh_pair = [hashtdh_partials[index] for index in indexes]
+            hashtdh_result = pyoprf.thresholdmult(hashtdh_pair)
+            if hashtdh_result != expected_oprf:
+                raise AssertionError(
+                    f"3hashTDH did not match OPRF for pair "
+                    f"{tuple(part[0] for part in zero_pair)}"
+                )
 
         print(
-            "PASS: three independent process contributions; "
-            "all three 2-of-3 subsets interpolate the zero share; "
+            "PASS: three independent zero-polynomial processes; "
+            "all three 2-of-3 zero subsets interpolate to identity; "
+            "all three 3hashTDH subsets match ordinary OPRF; "
             "no scalar zero-share is returned to the parent process"
         )
     finally:
