@@ -11,6 +11,7 @@ Ce module démarre la migration Android demandée par `KACHIMA_AI_BUILD_SPEC.md`
 - Décodage des seules dimensions via `inJustDecodeBounds`, sans allocation du bitmap complet.
 - Lecture de l'en-tête compatible avec le niveau Android minimal 26.
 - Construction de lien lecteur conditionnée à une URL HTTPS sans identifiants, requête ni fragment, et à une référence opaque.
+- Injection de `READER_BASE_URL` et `API_BASE_URL` dans `BuildConfig`.
 - Tests unitaires des signatures, limites de dimensions et liens.
 
 ## Configuration de compilation
@@ -27,6 +28,19 @@ Ces versions sont épinglées pour respecter la compatibilité publiée entre AG
 
 Le partage est désactivé dans l'interface : aucun backend de création sécurisé, aucun paquet chiffré et aucune référence réelle ne sont raccordés. Aucun PIN, OPAQUE, grant, transfert de clé, révocation ou chiffrement de contenu n'est simulé. Le protocole d'accès demeure bloqué par sa spécification en statut « proposition, non approuvée ».
 
+## APK Release signée — workflow protégé
+
+Le workflow `.github/workflows/build-release-apk.yml` exécute les tests Release, `assembleRelease`, puis `apksigner verify` avant de publier l'artefact `kachima-android-release-final`.
+
+Il est volontairement inactif tant que la variable de dépôt GitHub `KACHIMA_RELEASE_ENABLED` n'est pas définie à `true`. Avant de l'activer, configurer dans GitHub Actions :
+
+- Secrets : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+- Variables : `KACHIMA_RELEASE_ENABLED=true`, `KACHIMA_READER_BASE_URL`, `KACHIMA_API_BASE_URL`.
+
+Le keystore doit être généré et conservé hors du dépôt ; seul son contenu encodé en base64 est stocké dans le secret GitHub. Le workflow le décode dans le répertoire temporaire du runner et le supprime à la fin. Ne jamais committer le keystore, les mots de passe ou les clés.
+
+La réussite du workflow et la présence de l'artefact signé restent nécessaires avant de déclarer l'APK finale disponible. Un APK debug ou un APK Release non signé ne satisfait pas ce critère.
+
 ## Compilation locale
 
 Depuis ce dossier, avec JDK 17 et Android SDK 37 :
@@ -35,5 +49,3 @@ Depuis ce dossier, avec JDK 17 et Android SDK 37 :
 gradle wrapper --gradle-version 9.6.0 --distribution-type bin
 ./gradlew testDebugUnitTest assembleDebug
 ```
-
-Le build Release n'est pas encore activé. La clé de signature ne doit jamais être commitée dans le dépôt.

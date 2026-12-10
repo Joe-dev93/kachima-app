@@ -7,6 +7,21 @@ val readerBaseUrl = providers.gradleProperty("kachimaReaderBaseUrl")
     .orElse(providers.environmentVariable("KACHIMA_READER_BASE_URL"))
     .orElse("")
     .get()
+val apiBaseUrl = providers.gradleProperty("kachimaApiBaseUrl")
+    .orElse(providers.environmentVariable("KACHIMA_API_BASE_URL"))
+    .orElse("")
+    .get()
+
+val releaseKeystorePath = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
+val releaseStorePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull
+val hasReleaseSigning = listOf(
+    releaseKeystorePath,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { !it.isNullOrBlank() }
 
 fun String.asBuildConfigLiteral(): String =
     "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
@@ -23,7 +38,19 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("String", "READER_BASE_URL", readerBaseUrl.asBuildConfigLiteral())
+        buildConfigField("String", "API_BASE_URL", apiBaseUrl.asBuildConfigLiteral())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            if (hasReleaseSigning) {
+                storeFile = file(requireNotNull(releaseKeystorePath))
+                storePassword = requireNotNull(releaseStorePassword)
+                keyAlias = requireNotNull(releaseKeyAlias)
+                keyPassword = requireNotNull(releaseKeyPassword)
+            }
+        }
     }
 
     buildFeatures {
@@ -46,7 +73,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Release signing is deliberately configured only in the protected CI workflow.
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
