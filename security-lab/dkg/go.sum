@@ -12,8 +12,6 @@ github.com/bytemare/secp256k1 v0.5.0 h1:8sOG8jTWJSpnvjeLMbEZVs/4RNDOCy9YbMEy32DI
 github.com/bytemare/secp256k1 v0.5.0/go.mod h1:9AntSfCtXjopK1lL4ReEYqc7X56ZfmTGeL17P4/nmFE=
 github.com/bytemare/secret-sharing v0.8.1-0.20260608010144-f8126702fd4d h1:ERT93hL1Y+oLxhKaFtfaQ2fB7LrSdnDIw3tcvt1OwB0=
 github.com/bytemare/secret-sharing v0.8.1-0.20260608010144-f8126702fd4d/go.mod h1:S2/2lBWejPJp6Wx6aHVDTiOG5C1GDfCYLcGRzwjqYVE=
-github.com/bytemare/voprf v0.21.1-0.20250517055611-8b4b34448193 h1:QHhYTfkAKyinBqxFSAWnXx1NukZZM5X/E0BN75J2KIQ=
-github.com/bytemare/voprf v0.21.1-0.20250517055611-8b4b34448193/go.mod h1:OnVLQPgcppxCjVWuxCis3jyz37jczF/NEvzNnQX2V7k=
 github.com/gtank/ristretto255 v0.2.0 h1:LeOuWr6giplWkkMizx2emfG03SRPJqKt1nfIHLVHQ/0=
 github.com/gtank/ristretto255 v0.2.0/go.mod h1:OJ1ox/dWcp7sJ5grYDcZ+kkHYuj5nelW5aaL7ESVXBw=
 golang.org/x/crypto v0.51.0 h1:IBPXwPfKxY7cWQZ38ZCIRPI50YLeevDLlLnyC5wRGTI=
