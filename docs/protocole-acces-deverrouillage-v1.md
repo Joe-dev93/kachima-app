@@ -334,3 +334,61 @@ Ce test valide un flux d'intégration de référence et l'usage de l'`export_key
 Construire le banc d'intégration DKG/OPAQUE dans un laboratoire isolé, sans tiers de confiance client pour la génération de la clé OPRF. Utiliser 5/2 uniquement comme scénario expérimental accepté par cette version de STP-DKG, sans le considérer comme une topologie de production. D'abord établir le rôle exact du coordonnateur STP, ses hypothèses de confiance, les garanties de liveness et les comportements face aux pannes/collusions. Puis connecter le scalaire de `STP_DKG_PeerState.share[0]` au callback `keygen` de `opaque_CreateRegistrationResponse_core`. Pour 3hashTDH, fournir séparément une `TOPRF_Share` du partage aléatoire du secret zéro, à l'index correspondant au participant ; ne pas réutiliser `share[1]`, qui est la part de masquage VSS. Fournir un `ssid_S` commun à tous les serveurs et spécifique à chaque opération OPAQUE. Valider l'inscription et l'authentification avec les parts séparées, le seuil exact, le refus sous le seuil, et l'absence de reconstruction de la clé OPRF complète côté client. La génération et la distribution des parts zéro, le transport des messages, la persistance et la rotation sont des points de conception à prouver, pas à supposer.
 
 Le STP-DKG épinglé refuse 2-sur-3 (`t >= 2`, `n >= 2*t+1`). Si KACHIMA impose trois nœuds avec un seuil 2-sur-3, évaluer un DKG différent, compatible avec cette exigence. Après validation du banc DKG/OPAQUE, réaliser le test d'enveloppe locale de la clé de contenu dans le paquet photo, puis définir la persistance protégée. Ne pas raccorder ces composants aux routes API ni aux données utilisateur avant validation de ces lots.
+
+
+## 13. Audit source des interfaces DKG / OPAQUE — 10 décembre 2026
+
+Cette section consigne une lecture des sources amont épinglées. Elle ne constitue ni une adoption de bibliothèque ni une validation cryptographique.
+
+### 13.1. Rôle exact du STP dans STP-DKG
+
+Dans la version épinglée de `liboprf`, le STP est explicitement décrit comme une partie semi-fiable qui orchestre le protocole et sert de relais/broadcast : les messages privés et de diffusion transitent par lui. Les pairs établissent des canaux protégés à partir de leurs clés de chiffrement à long terme ; les clés de signature des pairs sont connues des participants. Le STP conserve donc un rôle actif de coordination, de routage et de disponibilité. Il ne faut pas le décrire comme un simple relais neutre ou comme un composant entièrement non fiable.
+
+Conséquences à démontrer avant adoption :
+- possibilité pour le STP de retarder, supprimer, réordonner ou censurer des messages ;
+- comportement si le STP est compromis, indisponible ou malveillant ;
+- vérification des identités et des clés de pairs, du transcript et des messages de diffusion ;
+- preuve que le STP ne peut pas apprendre les parts privées protégées par les canaux entre pairs ;
+- indépendance réelle des domaines d'administration, des secrets, des sauvegardes et des opérateurs.
+
+Sources : [stp-dkg.h au commit épinglé](https://github.com/stef/liboprf/blob/f925b87759d06ac97abc5b926fe0e7d0668a05ce/src/stp-dkg.h) ; [spécification STP-DKG au même commit](https://github.com/stef/liboprf/blob/f925b87759d06ac97abc5b926fe0e7d0668a05ce/docs/stp-dkg.txt).
+
+### 13.2. Correspondance exacte avec l'interface OPAQUE C
+
+Dans la version épinglée de `libopaque` :
+- `opaque_CreateRegistrationResponse_core` reçoit un callback `toprf_keygencb` qui fournit un scalaire Ristretto de taille `crypto_core_ristretto255_SCALARBYTES` au contexte serveur ;
+- le paramètre `zero` est une part distincte du partage de zéro attendu par 3hashTDH ;
+- `ssid_S` doit être non nul lorsque le chemin 3hashTDH est utilisé ;
+- lorsque `zero == NULL`, la fonction suit le chemin d'évaluation OPRF standard ; ce chemin ne doit pas être considéré comme équivalent au chemin 3hashTDH sans comparaison formelle de leurs propriétés ;
+- `opaque_CombineRegistrationResponses` combine les réponses d'inscription au seuil.
+
+La part DKG secrète `share[0]` est donc un candidat à fournir localement au callback `keygen`, mais cette correspondance de représentation, de groupe, de sérialisation, d'index et de durée de vie n'a pas encore été testée. La part `share[1]` du harnais STP-DKG est la part de masquage VSS ; elle ne remplace pas le partage aléatoire du secret zéro requis séparément par 3hashTDH.
+
+Sources : [opaque.h au commit épinglé](https://github.com/stef/libopaque/blob/6e9ac92f9a2289679e04b0b0c5fdc307bb3de54e/src/opaque.h) ; [opaque.c au même commit](https://github.com/stef/libopaque/blob/6e9ac92f9a2289679e04b0b0c5fdc307bb3de54e/src/opaque.c).
+
+### 13.3. Deux pistes de laboratoire à comparer, sans arbitrage de production
+
+**Piste A — STP-DKG + 3hashTDH**
+- Le harnais amont impose `n >= 2*t+1` et refuse donc une configuration 2-sur-3.
+- Le test 5-sur-2 actuellement vert est mono-processus et simule le coordonnateur ainsi que les cinq pairs.
+- Il faut connecter la part DKG locale au callback `keygen`, concevoir séparément la génération et la distribution du partage de zéro, et établir le modèle de confiance du STP.
+- Ce scénario ne valide pas une topologie de production.
+
+**Piste B — DKG bytemare 2-sur-3 + évaluation TOPRF**
+- Le laboratoire Go `security-lab/dkg` utilise `Ristretto255Sha512` et vérifie une cérémonie DKG 2-sur-3 ; son module dépend de `ecc v0.10.0`.
+- Le laboratoire `security-lab/toprf` utilise `bytemare/voprf` et `ecc v0.9.0`. Les types Go ne sont pas interchangeables entre ces versions.
+- La bibliothèque DKG expose une copie de la part scalaire encodée ; une passerelle par encodage canonique pourrait être testée, mais aucune compatibilité binaire ou cryptographique ne doit être supposée avant tests croisés de décodage, d'évaluation et de combinaison.
+- Cette piste doit aussi être raccordée aux étapes exactes d'OPAQUE, et comparée au chemin 3hashTDH. Le fait qu'elle accepte 2-sur-3 ne suffit pas à démontrer qu'elle satisfait le même modèle de sécurité.
+
+### 13.4. Tests discriminants avant tout choix
+
+1. Générer les parts uniquement dans les participants du laboratoire ; aucun client ne joue le rôle de dealer pour la clé OPRF.
+2. Vérifier les groupes, tailles et encodages canoniques des scalaires à chaque frontière Go/C.
+3. Vérifier qu'une part locale alimente uniquement le callback du serveur correspondant et qu'aucune clé OPRF complète n'est reconstruite dans le client, le STP ou un coordinateur.
+4. Tester l'inscription puis l'authentification avec le même seuil, le refus sous le seuil et les trois combinaisons de deux participants lorsque la topologie est 2-sur-3.
+5. Tester séparément la génération/distribution du partage de zéro et l'association de son index à celui de la part DKG si 3hashTDH est retenu.
+6. Tester participants absents, malveillants, messages rejoués, transcripts divergents, panne du STP, déni de service et rotation des parts.
+7. Vérifier que les enregistrements OPAQUE, les parts et les journaux ne contiennent ni PIN brut, ni export_key, ni clé de contenu, ni part secrète en clair hors du stockage protégé prévu.
+8. Comparer les garanties et hypothèses de chaque piste avec une revue cryptographique indépendante avant de choisir.
+
+**Conclusion de l'audit :** les interfaces source montrent un point d'intégration plausible entre la part scalaire locale et le callback OPAQUE, mais elles ne démontrent pas à elles seules que la composition DKG + TOPRF + OPAQUE est sûre. Les deux pistes restent expérimentales. Aucune route, persistance de données de déverrouillage ou décision de production n'est autorisée par cet audit.
