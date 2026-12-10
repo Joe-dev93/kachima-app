@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 
-	"github.com/bytemare/ecc"
 	"github.com/bytemare/secret-sharing/keys"
 	"github.com/bytemare/voprf"
 )
@@ -110,6 +109,3 @@ func fail(message string) {
 	os.Exit(1)
 }
 
-// Keep the wire shape strict: this tool accepts only the ephemeral JSON emitted
-// by the paired DKG exporter and never prints any received secret material.
-var _ ecc.Group
