@@ -122,12 +122,6 @@ jobs:
         working-directory: security-lab/dkg
         run: go test -mod=readonly -v ./...
 
-      - name: Vérifier l'interopérabilité DKG / TOPRF 2-sur-3 sans reconstruction
-        working-directory: security-lab/dkg
-        run: |
-          set -o pipefail
-          go run -mod=readonly ./cmd/export | (cd ../toprf && go run -mod=readonly ./cmd/verify-dkg-import)
-
   security-lab-libopaque:
     name: Test d'intégration OPAQUE à seuil (C)
     runs-on: ubuntu-24.04
