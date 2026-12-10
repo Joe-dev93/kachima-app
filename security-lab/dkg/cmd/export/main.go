@@ -28,7 +28,9 @@ func main() {
 
 	round1 := make([]*dkg.Round1Data, total)
 	for i, p := range participants {
-		round1[i], _ = p.Start()
+		var err error
+		round1[i], err = p.Start()
+		check(err)
 		if round1[i] == nil {
 			fail("DKG round 1 returned no package")
 		}
