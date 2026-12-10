@@ -200,7 +200,7 @@ test("ne tente pas de décoder un fichier dont la signature est invalide", async
 
   const result = await validateReaderImageDecoded(file, async () => {
     decodeCalled = true;
-    return {};
+    return { width: 1, height: 1 };
   });
 
   assert.equal(decodeCalled, false);
