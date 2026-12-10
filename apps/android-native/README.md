@@ -9,8 +9,19 @@ Ce module démarre la migration Android demandée par `KACHIMA_AI_BUILD_SPEC.md`
 - Sélection d'une photo JPEG, PNG ou WebP.
 - Contrôle de signature binaire, du MIME réellement décodé, des dimensions et de la surface (12 000 px / 24 MP).
 - Décodage des seules dimensions via `inJustDecodeBounds`, sans allocation du bitmap complet.
+- Lecture de l'en-tête compatible avec le niveau Android minimal 26.
 - Construction de lien lecteur conditionnée à une URL HTTPS sans identifiants, requête ni fragment, et à une référence opaque.
 - Tests unitaires des signatures, limites de dimensions et liens.
+
+## Configuration de compilation
+
+- Android Gradle Plugin : 9.4.1.
+- Gradle : 9.6.0.
+- Kotlin : support intégré à AGP 9 ; le plugin `org.jetbrains.kotlin.android` ne doit pas être appliqué en plus.
+- Compose Compiler Gradle Plugin : 2.5.0.
+- JDK : 17 ; compile SDK : 37.
+
+Ces versions sont épinglées pour respecter la compatibilité publiée entre AGP, Kotlin et Gradle.
 
 ## Non implémenté volontairement
 
