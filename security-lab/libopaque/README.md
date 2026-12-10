@@ -76,3 +76,12 @@ Remplacer le coordinateur de laboratoire par un coordinateur KACHIMA dédié, av
 Remplacer le partage zéro centralisé du helper OPAQUE-Store par une distribution pair-à-pair authentifiée et confidentielle, sans que le coordinateur voie les parts scalaires. Le test IPC local de la PR #50 est uniquement une preuve algébrique/processus ; il ne doit pas être présenté comme un protocole réseau. Fournir ensuite à chaque serveur sa part zéro locale et sa part TOPRF issue du TP-DKG dans `opaque_CreateRegistrationResponse_core` et les fonctions d'authentification 3hashTDH, sans reconstruire la clé OPRF complète côté client ou coordinateur.
 
 Démontrer ensuite l'enveloppement et le déverrouillage local d'une clé de contenu liée à la référence et transportée dans la photo, puis préparer la revue des contrats API. Garder le laboratoire isolé : ne pas le connecter aux routes API KACHIMA ni aux données utilisateur avant réussite des tests, validation du protocole et revue indépendante.
+
+
+## Adaptateur de frontière DKG → OPAQUE (test unitaire C)
+
+Le fichier `opaque_keygen_adapter.c` fournit un callback compatible avec `toprf_keygencb`. Il vérifie que l'indice de la part TP-DKG correspond au pair local, puis copie uniquement les 32 octets de `TOPRF_Share.value` vers le buffer scalaire demandé par libopaque. L'indice de participant n'est jamais copié dans ce buffer. Une fonction distincte refuse une part zéro 3hashTDH dont l'indice ne correspond pas au pair local.
+
+Le test `test_opaque_keygen_adapter.c` couvre la copie exacte, les contextes absents, les indices discordants et la liaison d'indice de la part zéro. La CI compile ce test C avec avertissements traités comme erreurs.
+
+**Limite explicite :** ce test valide uniquement l'adaptateur et les contrôles d'identité locale. Il ne lance pas TP-DKG, n'appelle pas encore `opaque_CreateRegistrationResponse_core` ou `opaque_CreateCredentialResponse_core`, ne prouve pas le transport pair-à-pair ni l'absence de part privée côté coordinateur. Le raccordement au véritable record OPAQUE et aux processus pairs reste le lot suivant. Aucune route API ni donnée utilisateur n'est concernée.
