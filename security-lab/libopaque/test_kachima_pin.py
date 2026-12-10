@@ -7,6 +7,7 @@ import secrets
 import shutil
 import subprocess
 import time
+from itertools import combinations
 from pathlib import Path
 
 from opaquestore import client
@@ -35,6 +36,172 @@ def load_client_config():
         server["ltsigkey"] = str(TEST_ROOT / server["ltsigkey"])
     if client.config["threshold"] != 2:
         raise AssertionError(f"expected threshold 2, got {client.config['threshold']}")
+
+
+def server_identity(peer):
+    """Return a stable server identity, independent of subset ordering."""
+    identity = peer.name.encode("utf-8")
+    if peer.name not in client.config["servers"]:
+        raise AssertionError(f"unknown OPAQUE server identity: {peer.name}")
+    return identity
+
+
+def server_participant_index(peer):
+    """Return the original 1-based DKG participant index for this server."""
+    names = list(client.config["servers"])
+    try:
+        return names.index(peer.name) + 1
+    except ValueError as error:
+        raise AssertionError(f"unknown OPAQUE server identity: {peer.name}") from error
+
+
+def stable_record_id(peer, key_id):
+    # The upstream sample uses the peer's current list position. That changes
+    # when only a subset is selected. KACHIMA binds records to stable peer IDs.
+    return client.pysodium.crypto_generichash(server_identity(peer) + key_id)
+
+
+def create_with_stable_server_identity(mux, pin, key_id, protected_blob):
+    """Create one credential using stable server IDs and DKG participant IDs."""
+    threshold = client.config["threshold"]
+    registration_secret, registration_request = client.opaque.CreateRegistrationRequest(pin)
+    registration_responses = []
+
+    for index, peer in enumerate(mux):
+        mux.send(
+            index,
+            client.CREATE_DKG
+            + stable_record_id(peer, key_id)
+            + registration_request,
+        )
+
+    # The test coordinator runs TP-DKG. The three peers retain their own shares.
+    client.dkg(mux, threshold)
+
+    registration_responses = mux.gather(client.opaque.OPAQUE_REGISTER_PUBLIC_LEN)
+    if len(registration_responses) != len(mux) or any(
+        response is None for response in registration_responses
+    ):
+        client.clearmem(registration_secret)
+        raise AssertionError("all three OPAQUE registration responses are required")
+
+    combined = b"".join(registration_responses)
+    client.opaque.CombineRegistrationResponses(
+        threshold, len(registration_responses), combined
+    )
+    per_server_responses = client.split_by_n(
+        combined, len(registration_responses)
+    )
+
+    records = []
+    encrypted_blobs = []
+    for index, peer in enumerate(mux):
+        public_response = bytes(per_server_responses[index])
+        record, export_key = client.opaque.FinalizeRequest(
+            registration_secret,
+            public_response,
+            client.opaque.Ids(None, None),
+            unlink_masking_key=server_identity(peer),
+        )
+        records.append(record)
+        encrypted_blobs.append(
+            client.encrypt_blob(
+                export_key[
+                    : client.pysodium.crypto_aead_xchacha20poly1305_ietf_KEYBYTES
+                ],
+                protected_blob,
+            )
+        )
+
+    client.clearmem(registration_secret)
+
+    for index, record in enumerate(records):
+        mux.send(index, record)
+        client.send_pkt(mux, encrypted_blobs[index], index)
+
+    for index in range(len(mux)):
+        response = client.read_pkt(mux, index, 2)
+        if response != b"ok":
+            raise AssertionError("OPAQUE server did not acknowledge registration")
+
+    return True
+
+
+def opaque_session_with_stable_server_identity(mux, pin, key_id, operation, force=False):
+    """OPAQUE login using stable DKG participant indices for any server subset."""
+    threshold = client.config["threshold"]
+    ke1_oprf, sec_oprf = client.opaque.CreateCredentialRequest_oprf(pin)
+    client_secrets = []
+
+    for index, peer in enumerate(mux):
+        ke1, client_secret = client.opaque.CreateCredentialRequest_ake(
+            pin, sec_oprf, ke1_oprf
+        )
+        mux.send(index, operation + stable_record_id(peer, key_id) + ke1)
+        client_secrets.append(client_secret)
+
+    client.clearmem(sec_oprf)
+
+    ke2_responses = mux.gather(client.opaque.OPAQUE_SERVER_SESSION_LEN)
+    # Consume the per-server attempt counters even though the smoke test does
+    # not display them.
+    mux.gather(4)
+
+    missing = [
+        index for index, response in enumerate(ke2_responses) if response is None
+    ]
+    if operation in {client.DELETE, client.UPDATE} and missing:
+        raise ValueError("all servers must participate in this operation")
+    if (
+        operation == client.GET or force
+    ) and len(mux) - len(missing) < threshold:
+        raise ValueError(f"fewer than {threshold} OPAQUE servers are available")
+
+    indexes = bytes(
+        server_participant_index(peer)
+        for index, peer in enumerate(mux)
+        if ke2_responses[index] is not None
+    )
+    combined_responses = b"".join(
+        response for response in ke2_responses if response is not None
+    )
+    beta = client.opaque.CombineCredentialResponses(
+        threshold, len(indexes), indexes, combined_responses
+    )
+
+    auth_messages = []
+    export_keys = []
+    for index, peer in enumerate(mux):
+        ke2 = ke2_responses[index]
+        if ke2 is None:
+            client.clearmem(client_secrets[index])
+            continue
+
+        try:
+            shared_key, auth_message, export_key = client.opaque.RecoverCredentials(
+                ke2,
+                client_secrets[index],
+                b"opaque-store",
+                client.opaque.Ids(None, None),
+                beta,
+                unlink_masking_key=server_identity(peer),
+            )
+        except Exception as error:
+            client.clearmem(client_secrets[index])
+            raise ValueError("OPAQUE authentication failed") from error
+
+        client.clearmem(client_secrets[index])
+        client.clearmem(shared_key)
+        auth_messages.append((index, auth_message))
+        export_keys.append(export_key)
+
+    for index, auth_message in auth_messages:
+        mux.send(index, auth_message)
+        client.clearmem(auth_message)
+
+    if operation in {client.GET, client.UPDATE}:
+        return export_keys
+    return []
 
 
 def start_servers():
@@ -86,53 +253,65 @@ def main():
             raise AssertionError("PIN log scanner matched an opaque hexadecimal identifier")
 
     load_client_config()
+    original_opaque_session = client.opaque_session
+    client.opaque_session = opaque_session_with_stable_server_identity
     processes, logs = start_servers()
     servers = client.config["servers"]
-    all_three = dict(servers)
-    two_of_three = dict(list(servers.items())[:2])
-    one_of_three = dict(list(servers.items())[:1])
+    server_names = list(servers)
+    pairs = list(combinations(server_names, 2))
 
     try:
-        # Registration uses a randomly generated four-digit test PIN.
         if len(PIN) != 4 or not PIN.isascii() or not PIN.isdigit():
             raise AssertionError("generated test PIN is not exactly four ASCII digits")
 
-        with connected(all_three) as mux:
-            if not client.create(mux, PIN, KEY_ID, WRAPPED_CONTENT_KEY):
-                raise AssertionError("threshold registration failed")
+        # Registration requires all three participants for the DKG ceremony.
+        with connected(dict(servers)) as mux:
+            create_with_stable_server_identity(
+                mux, PIN, KEY_ID, WRAPPED_CONTENT_KEY
+            )
 
-        # Two of three servers must be sufficient to recover the wrapped test blob.
-        with connected(two_of_three) as mux:
-            recovered = client.get(mux, PIN, KEY_ID)
-        if recovered.encode("utf-8") != WRAPPED_CONTENT_KEY:
-            raise AssertionError("correct PIN did not recover the wrapped test blob")
+        # Every possible 2-of-3 subset must authenticate and recover the same data.
+        for pair in pairs:
+            subset = {name: servers[name] for name in pair}
+            with connected(subset) as mux:
+                recovered = client.get(mux, PIN, KEY_ID)
+            if recovered.encode("utf-8") != WRAPPED_CONTENT_KEY:
+                raise AssertionError(f"correct PIN failed for server subset {pair}")
 
-        # A wrong PIN must not recover the export key or the protected blob.
-        with connected(two_of_three) as mux:
+        # Each individual server is below threshold, regardless of its index.
+        for name in server_names:
+            with connected({name: servers[name]}) as mux:
+                try:
+                    client.get(mux, PIN, KEY_ID)
+                except ValueError:
+                    pass
+                else:
+                    raise AssertionError(
+                        f"one server ({name}) unexpectedly satisfied 2-of-3"
+                    )
+
+        # A wrong PIN is rejected, and a later valid request still succeeds.
+        wrong_pin_pair = {name: servers[name] for name in pairs[1]}
+        with connected(wrong_pin_pair) as mux:
             try:
                 client.get(mux, WRONG_PIN, KEY_ID)
             except ValueError:
                 pass
             else:
-                raise AssertionError("wrong PIN unexpectedly recovered the protected blob")
+                raise AssertionError("wrong PIN unexpectedly recovered protected data")
 
-        # One participant is below the 2-of-3 threshold and must be insufficient.
-        with connected(one_of_three) as mux:
-            try:
-                client.get(mux, PIN, KEY_ID)
-            except ValueError:
-                pass
-            else:
-                raise AssertionError("one server unexpectedly satisfied a 2-of-3 threshold")
-
-        # A single failed attempt must not prevent a subsequent valid read.
-        with connected(two_of_three) as mux:
+        retry_pair = {name: servers[name] for name in pairs[2]}
+        with connected(retry_pair) as mux:
             recovered = client.get(mux, PIN, KEY_ID)
         if recovered.encode("utf-8") != WRAPPED_CONTENT_KEY:
             raise AssertionError("valid PIN failed after one rejected attempt")
 
-        print("PASS: four-digit PIN, OPAQUE export_key, 2-of-3 success, 1-of-3 refusal, wrong-PIN refusal")
+        print(
+            "PASS: OPAQUE 2-of-3 across all three server pairs; "
+            "1-of-3 refusal on every server; wrong-PIN refusal; retry succeeds"
+        )
     finally:
+        client.opaque_session = original_opaque_session
         for process in processes:
             process.terminate()
         for process in processes:
@@ -152,7 +331,6 @@ def main():
                 or credential_appears_as_log_value(line, WRONG_PIN)
             ]
             if matches:
-                # Never expose either test credential in CI output.
                 redacted = []
                 for line_number, line in matches[:10]:
                     safe_line = line.replace(PIN, "[PIN REDACTED]").replace(
