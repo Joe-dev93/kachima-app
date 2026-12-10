@@ -1,5 +1,7 @@
 export const READER_IMAGE_MAX_BYTES = 15 * 1024 * 1024;
 export const READER_LOCAL_PREVIEW_DURATION_MS = 15_000;
+export const READER_IMAGE_MAX_PIXELS = 24_000_000;
+export const READER_IMAGE_MAX_DIMENSION = 12_000;
 
 export function getRemainingPreviewSeconds(endsAt: number, now: number): number {
   if (!Number.isFinite(endsAt) || !Number.isFinite(now)) return 0;
@@ -16,18 +18,34 @@ export type ImageValidation =
   | { valid: true }
   | {
       valid: false;
-      reason: "missing" | "unsupported-type" | "too-large" | "invalid-content";
+      reason: "missing" | "unsupported-type" | "too-large" | "invalid-content" | "dimensions-too-large";
     };
 
-export type DecodedImageResource = { close?: () => void };
+export type DecodedImageResource = {
+  width: number;
+  height: number;
+  close?: () => void;
+};
 export type ImageDecoder = (file: Blob) => Promise<DecodedImageResource>;
+
+export function validateDecodedImageDimensions(width: number, height: number): boolean {
+  return (
+    Number.isSafeInteger(width) &&
+    Number.isSafeInteger(height) &&
+    width > 0 &&
+    height > 0 &&
+    width <= READER_IMAGE_MAX_DIMENSION &&
+    height <= READER_IMAGE_MAX_DIMENSION &&
+    width * height <= READER_IMAGE_MAX_PIXELS
+  );
+}
 
 /**
  * Extracts one opaque reference from the exact /read/:reference route.
  * A reference identifies a message; it does not authorize access to it.
  */
 export function getMessageReference(path: string): string | undefined {
-  const match = /^\/read\/([^/]+)\/?$/.exec(path);
+  const match = /^\\/read\\/([^/]+)\\/?$/.exec(path);
   if (!match) return undefined;
 
   try {
@@ -35,7 +53,7 @@ export function getMessageReference(path: string): string | undefined {
     if (
       !reference ||
       reference.length > 256 ||
-      /[\\/\u0000-\u001f\u007f]/.test(reference)
+      /[\\\\/\\u0000-\\u001f\\u007f]/.test(reference)
     ) {
       return undefined;
     }
@@ -114,7 +132,7 @@ export async function validateReaderImageContent(
 /**
  * Performs a real browser image decode after metadata and signature checks.
  * The decoder is injected so the validation logic remains testable in Node.
- * Decoded resources are always released, including when decoding fails.
+ * Decoded resources are always released, including when dimensions are rejected.
  */
 export async function validateReaderImageDecoded(
   file: File | undefined,
@@ -126,7 +144,9 @@ export async function validateReaderImageDecoded(
   let decoded: DecodedImageResource | undefined;
   try {
     decoded = await decodeImage(file);
-    return { valid: true };
+    return validateDecodedImageDimensions(decoded.width, decoded.height)
+      ? { valid: true }
+      : { valid: false, reason: "dimensions-too-large" };
   } catch {
     return { valid: false, reason: "invalid-content" };
   } finally {
