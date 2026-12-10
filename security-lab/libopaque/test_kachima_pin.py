@@ -320,6 +320,9 @@ def main():
     if not SERVER_BINARY.is_file():
         raise FileNotFoundError(f"missing OPAQUE-Store test server: {SERVER_BINARY}")
 
+    PIN = f"{secrets.randbelow(10000):04d}"
+    WRONG_PIN = f"{(int(PIN) + 1) % 10000:04d}"
+
     # Guard the scanner itself against false positives inside opaque hex IDs.
     for credential in (PIN, WRONG_PIN):
         if not credential_appears_as_log_value(f"password={credential}", credential):
@@ -327,8 +330,6 @@ def main():
         if credential_appears_as_log_value(f"op get {secrets.token_hex(32)}", credential):
             raise AssertionError("PIN log scanner matched an opaque hexadecimal identifier")
 
-    PIN = f"{secrets.randbelow(10000):04d}"
-    WRONG_PIN = f"{(int(PIN) + 1) % 10000:04d}"
     load_client_config()
     original_opaque_session = client.opaque_session
     client.opaque_session = opaque_session_with_stable_server_identity
