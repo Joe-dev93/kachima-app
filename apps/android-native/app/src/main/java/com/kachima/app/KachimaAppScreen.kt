@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -223,12 +222,7 @@ internal fun KachimaAppScreen() {
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
                         value = messageText,
-                        onValueChange = { value ->
-                            val count = value.codePointCount(0, value.length)
-                            messageText = if (count <= 500) value else {
-                                value.substring(0, value.offsetByCodePoints(0, 500))
-                            }
-                        },
+                        onValueChange = { messageText = MessageDraft.limit(it) },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 4,
                         maxLines = 6,
@@ -236,7 +230,7 @@ internal fun KachimaAppScreen() {
                         placeholder = { Text("Écrivez votre message ici…") }
                     )
                     Text(
-                        "${messageText.codePointCount(0, messageText.length)} / 500",
+                        "${MessageDraft.count(messageText)} / ${MessageDraft.MAX_CODE_POINTS}",
                         color = KachimaText.copy(alpha = 0.75f),
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.align(Alignment.End).padding(top = 6.dp)
@@ -318,9 +312,10 @@ private fun PhotoPreview(context: Context, uri: Uri?) {
         shape = RoundedCornerShape(20.dp)
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            if (bitmap != null && !bitmap!!.isRecycled) {
+            val currentBitmap = bitmap
+            if (currentBitmap != null && !currentBitmap.isRecycled) {
                 Image(
-                    bitmap = bitmap!!.asImageBitmap(),
+                    bitmap = currentBitmap.asImageBitmap(),
                     contentDescription = "Aperçu de la photo sélectionnée",
                     modifier = Modifier.fillMaxSize().padding(6.dp),
                     contentScale = ContentScale.Fit
