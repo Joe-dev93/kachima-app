@@ -206,3 +206,63 @@ test("ne tente pas de décoder un fichier dont la signature est invalide", async
   assert.equal(decodeCalled, false);
   assert.deepEqual(result, { valid: false, reason: "invalid-content" });
 });
+
+
+test("refuse les images dont la surface dépasse 24 mégapixels même si chaque côté est inférieur à 12 000 pixels", async () => {
+  const file = new File(
+    [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+    "too-many-pixels.png",
+    { type: "image/png" },
+  );
+  let closed = false;
+
+  const result = await validateReaderImageDecoded(file, async () => ({
+    width: 5_000,
+    height: 5_000,
+    close: () => { closed = true; },
+  }));
+
+  assert.deepEqual(result, { valid: false, reason: "dimensions-too-large" });
+  assert.equal(closed, true);
+});
+
+test("accepte les dimensions maximales autorisées lorsque la surface reste à 24 mégapixels", async () => {
+  const file = new File(
+    [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+    "maximum-supported.png",
+    { type: "image/png" },
+  );
+
+  const result = await validateReaderImageDecoded(file, async () => ({
+    width: 12_000,
+    height: 2_000,
+    close: () => undefined,
+  }));
+
+  assert.deepEqual(result, { valid: true });
+});
+
+test("refuse les dimensions décodées nulles, non finies ou non sûres", async () => {
+  const file = new File(
+    [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+    "invalid-dimensions.png",
+    { type: "image/png" },
+  );
+
+  for (const [width, height] of [
+    [0, 1],
+    [1, 0],
+    [Number.NaN, 1],
+    [1, Number.POSITIVE_INFINITY],
+    [Number.MAX_SAFE_INTEGER + 1, 1],
+  ]) {
+    const result = await validateReaderImageDecoded(file, async () => ({
+      width,
+      height,
+    }));
+    assert.deepEqual(result, {
+      valid: false,
+      reason: "dimensions-too-large",
+    });
+  }
+});
