@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """KACHIMA-specific smoke test against the pinned OPAQUE-Store threshold reference."""
 
+import multiprocessing
 import os
 import re
 import secrets
@@ -17,8 +18,6 @@ from pyoprf.multiplexer import Multiplexer
 ROOT = Path(os.environ["OPAQUE_STORE_ROOT"]).resolve()
 TEST_ROOT = ROOT / "test"
 SERVER_BINARY = ROOT / "server" / "zig-out" / "bin" / "opaqueztore"
-PIN = f"{secrets.randbelow(10000):04d}"
-WRONG_PIN = f"{(int(PIN) + 1) % 10000:04d}"
 KEY_ID = b"kachima-threshold-pin-smoke"
 WRAPPED_CONTENT_KEY = b"kachima-wrapped-content-key-test"
 
@@ -61,70 +60,146 @@ def stable_record_id(peer, key_id):
     return client.pysodium.crypto_generichash(server_identity(peer) + key_id)
 
 
-def create_with_stable_server_identity(mux, pin, key_id, protected_blob):
-    """Create one credential using stable server IDs and DKG participant IDs."""
-    threshold = client.config["threshold"]
-    registration_secret, registration_request = client.opaque.CreateRegistrationRequest(pin)
-    registration_responses = []
+def receive_coordinator_message(connection, timeout=60):
+    if not connection.poll(timeout):
+        raise TimeoutError("OPAQUE coordinator process did not respond")
+    return connection.recv()
 
-    for index, peer in enumerate(mux):
-        mux.send(
-            index,
-            client.CREATE_DKG
-            + stable_record_id(peer, key_id)
-            + registration_request,
-        )
 
-    # The test coordinator runs TP-DKG. The three peers retain their own shares.
-    client.dkg(mux, threshold)
+def run_dkg_coordinator(connection, key_id, registration_request):
+    """Run TP-DKG in a spawned process without receiving the user's PIN.
 
-    registration_responses = mux.gather(client.opaque.OPAQUE_REGISTER_PUBLIC_LEN)
-    if len(registration_responses) != len(mux) or any(
-        response is None for response in registration_responses
-    ):
-        client.clearmem(registration_secret)
-        raise AssertionError("all three OPAQUE registration responses are required")
+    The coordinator receives only the blinded OPAQUE registration request,
+    stable public record identifiers and later the public records/ciphertexts.
+    The client retains the PIN, registration secret and export keys.
+    """
+    try:
+        load_client_config()
+        with connected(dict(client.config["servers"])) as mux:
+            for index, peer in enumerate(mux):
+                mux.send(
+                    index,
+                    client.CREATE_DKG
+                    + stable_record_id(peer, key_id)
+                    + registration_request,
+                )
 
-    combined = b"".join(registration_responses)
-    client.opaque.CombineRegistrationResponses(
-        threshold, len(registration_responses), combined
-    )
-    per_server_responses = client.split_by_n(
-        combined, client.opaque.OPAQUE_REGISTER_PUBLIC_LEN
-    )
+            # The reference TP-DKG helper also creates and distributes the
+            # 3hashTDH zero shares. Their dealer/distribution model remains
+            # a separate unresolved security decision; this test does not
+            # approve that arrangement for production.
+            client.dkg(mux, client.config["threshold"])
 
-    records = []
-    encrypted_blobs = []
-    for index, peer in enumerate(mux):
-        public_response = bytes(per_server_responses[index])
-        record, export_key = client.opaque.FinalizeRequest(
-            registration_secret,
-            public_response,
-            client.opaque.Ids(None, None),
-            unlink_masking_key=server_identity(peer),
-        )
-        records.append(record)
-        encrypted_blobs.append(
-            client.encrypt_blob(
-                export_key[
-                    : client.pysodium.crypto_aead_xchacha20poly1305_ietf_KEYBYTES
-                ],
-                protected_blob,
+            responses = mux.gather(client.opaque.OPAQUE_REGISTER_PUBLIC_LEN)
+            if len(responses) != len(mux) or any(
+                response is None for response in responses
+            ):
+                raise AssertionError(
+                    "all three OPAQUE registration responses are required"
+                )
+
+            connection.send(
+                ("registration-responses", [bytes(response) for response in responses])
             )
+            message = connection.recv()
+            if not isinstance(message, tuple) or len(message) != 2:
+                raise ValueError("invalid client message to OPAQUE coordinator")
+            records, encrypted_blobs = message
+            if len(records) != len(mux) or len(encrypted_blobs) != len(mux):
+                raise ValueError("incomplete per-server OPAQUE registration material")
+
+            for index, record in enumerate(records):
+                mux.send(index, record)
+                client.send_pkt(mux, encrypted_blobs[index], index)
+
+            for index in range(len(mux)):
+                response = client.read_pkt(mux, index, 2)
+                if response != b"ok":
+                    raise AssertionError(
+                        f"OPAQUE server {index + 1} did not acknowledge registration"
+                    )
+
+            connection.send(("complete", None))
+    except BaseException as error:
+        try:
+            connection.send(("error", f"{type(error).__name__}: {error}"))
+        except (BrokenPipeError, EOFError, OSError):
+            pass
+        raise
+    finally:
+        connection.close()
+
+
+def create_with_stable_server_identity(pin, key_id, protected_blob):
+    """Keep PIN/export keys in the client; run only TP-DKG in a spawned process."""
+    threshold = client.config["threshold"]
+    server_names = list(client.config["servers"])
+    if len(server_names) != 3 or threshold != 2:
+        raise AssertionError("KACHIMA lab expects exactly three servers and threshold two")
+
+    registration_secret, registration_request = client.opaque.CreateRegistrationRequest(pin)
+    context = multiprocessing.get_context("spawn")
+    client_connection, coordinator_connection = context.Pipe()
+    coordinator = context.Process(
+        target=run_dkg_coordinator,
+        args=(coordinator_connection, key_id, bytes(registration_request)),
+        name="kachima-tp-dkg-coordinator",
+    )
+    coordinator.start()
+    coordinator_connection.close()
+
+    try:
+        status, payload = receive_coordinator_message(client_connection)
+        if status != "registration-responses":
+            raise RuntimeError(f"OPAQUE coordinator failed: {payload}")
+
+        registration_responses = payload
+        combined = b"".join(registration_responses)
+        client.opaque.CombineRegistrationResponses(
+            threshold, len(registration_responses), combined
+        )
+        per_server_responses = client.split_by_n(
+            combined, client.opaque.OPAQUE_REGISTER_PUBLIC_LEN
         )
 
-    client.clearmem(registration_secret)
+        records = []
+        encrypted_blobs = []
+        for index, server_name in enumerate(server_names):
+            record, export_key = client.opaque.FinalizeRequest(
+                registration_secret,
+                bytes(per_server_responses[index]),
+                client.opaque.Ids(None, None),
+                unlink_masking_key=server_name.encode("utf-8"),
+            )
+            records.append(bytes(record))
+            encrypted_blobs.append(
+                client.encrypt_blob(
+                    export_key[
+                        : client.pysodium.crypto_aead_xchacha20poly1305_ietf_KEYBYTES
+                    ],
+                    protected_blob,
+                )
+            )
 
-    for index, record in enumerate(records):
-        mux.send(index, record)
-        client.send_pkt(mux, encrypted_blobs[index], index)
+        client_connection.send((records, encrypted_blobs))
+        status, payload = receive_coordinator_message(client_connection)
+        if status != "complete":
+            raise RuntimeError(f"OPAQUE coordinator failed: {payload}")
 
-    for index in range(len(mux)):
-        response = client.read_pkt(mux, index, 2)
-        if response != b"ok":
-            raise AssertionError("OPAQUE server did not acknowledge registration")
-
-    return True
+        coordinator.join(timeout=10)
+        if coordinator.is_alive():
+            raise TimeoutError("OPAQUE coordinator did not exit after registration")
+        if coordinator.exitcode != 0:
+            raise RuntimeError(
+                f"OPAQUE coordinator exited with code {coordinator.exitcode}"
+            )
+        return True
+    finally:
+        client.clearmem(registration_secret)
+        client_connection.close()
+        if coordinator.is_alive():
+            coordinator.terminate()
+            coordinator.join(timeout=5)
 
 
 def opaque_session_with_stable_server_identity(mux, pin, key_id, operation, force=False):
@@ -252,6 +327,8 @@ def main():
         if credential_appears_as_log_value(f"op get {secrets.token_hex(32)}", credential):
             raise AssertionError("PIN log scanner matched an opaque hexadecimal identifier")
 
+    PIN = f"{secrets.randbelow(10000):04d}"
+    WRONG_PIN = f"{(int(PIN) + 1) % 10000:04d}"
     load_client_config()
     original_opaque_session = client.opaque_session
     client.opaque_session = opaque_session_with_stable_server_identity
@@ -264,11 +341,9 @@ def main():
         if len(PIN) != 4 or not PIN.isascii() or not PIN.isdigit():
             raise AssertionError("generated test PIN is not exactly four ASCII digits")
 
-        # Registration requires all three participants for the DKG ceremony.
-        with connected(dict(servers)) as mux:
-            create_with_stable_server_identity(
-                mux, PIN, KEY_ID, WRAPPED_CONTENT_KEY
-            )
+        # The spawned coordinator runs TP-DKG; this client process keeps the
+        # PIN, OPAQUE registration secret and export keys locally.
+        create_with_stable_server_identity(PIN, KEY_ID, WRAPPED_CONTENT_KEY)
 
         # Every possible 2-of-3 subset must authenticate and recover the same data.
         for pair in pairs:
