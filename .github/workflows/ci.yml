@@ -226,6 +226,9 @@ jobs:
         working-directory: security-lab/vendor/opaque-store
         run: python -m unittest discover -s test -v
 
+      - name: Vérifier le partage zéro 3hashTDH entre processus pairs
+        run: python security-lab/libopaque/test_zero_share_distribution.py
+
       - name: Vérifier le PIN KACHIMA à quatre chiffres avec seuil 2-sur-3
         env:
           OPAQUE_STORE_ROOT: ${{ github.workspace }}/security-lab/vendor/opaque-store
