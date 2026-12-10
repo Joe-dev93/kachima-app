@@ -1,11 +1,11 @@
 # État de référence du projet KACHIMA
 
-**Dernière vérification :** 9 décembre 2026 — après fusion de la PR #32 ; HEAD `12350ee7c7587b3b86c8f882bfbf37a750d3769d`  
+**Dernière vérification :** 10 décembre 2026 — après fusion de la PR #39 ; HEAD `bd70c24d398f9d0dd12b98cfa9521263d7bb0073`  
 **Branche :** `main`  
 **Dernier commit de code de l'API :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
 **Dernier commit du banc d'essai sécurité :** `c54a7e1f5e52b37534baf645461aec685c39455a` — test d'intégration OPAQUE à seuil 2-sur-3 et vérification PIN quatre chiffres.  
 **Commit de l'inventaire des ports :** `e877aab9c3cec67985dcc52416be1ec27a6cf3c1` — audit et classification des dépendances applicatives.  
-**CI récente :** la CI post-fusion de la PR #30 [48272654335](https://github.com/Joe-dev93/kachima-app/actions/runs/48272654335) a réussi sur les quatre jobs. La CI de la PR #32 [48273494551](https://github.com/Joe-dev93/kachima-app/actions/runs/48273494551) a également réussi sur les quatre jobs.
+**CI récente :** la CI post-fusion de la PR #39 [48500491264](https://github.com/Joe-dev93/kachima-app/actions/runs/48500491264) a réussi sur les quatre jobs (TypeScript, TOPRF, DKG et OPAQUE C).
 
 Ce document est le point de reprise opérationnel. Il prévaut sur les anciens résumés de progression lorsque ceux-ci contredisent l'état vérifié du dépôt.
 
@@ -242,3 +242,13 @@ Le chantier de sécurité reste distinct et bloquant pour le parcours complet : 
 
 | 2026-12-09 | PR #31 fusionnée : synchronisation du document central après les PR #29 et #30. CI de la PR #31 réussie sur les quatre jobs. | [PR #31](https://github.com/Joe-dev93/kachima-app/pull/31), commit `acd360d61b1b1b03180142e1f6710f6094a0a8ca`, CI `48272891339` |
 | 2026-12-09 | PR #32 fusionnée : contrôle de signature JPEG/PNG/WebP côté mobile avant copie en cache ; tests unitaires dédiés. CI PR 4/4 verte ; build APK PR en cours. | [PR #32](https://github.com/Joe-dev93/kachima-app/pull/32), commit `12350ee7c7587b3b86c8f882bfbf37a750d3769d`, CI `48273494551`, Android `48273494526` |
+
+
+## 10. Vérification du lecteur Web — 10 décembre 2026
+
+- **PR #38** — contrôle des dimensions après décodage dans le lecteur Web : fusionnée dans `main`, commit `70bcbbdd257990f2adaa9b3fef019341e6bc0722`. Limites : 12 000 pixels par côté et 24 millions de pixels au total. Le contrôle intervient après le décodage et ne garantit donc pas d'éviter les allocations du décodeur.
+- **PR #39** — tests des frontières de dimensions décodées : fusionnée dans `main`, commit `bd70c24d398f9d0dd12b98cfa9521263d7bb0073`. Les cas couvrent le dépassement de surface, la limite exacte et les dimensions invalides.
+- **CI post-fusion #313** : [run 48500491264](https://github.com/Joe-dev93/kachima-app/actions/runs/48500491264) — les quatre jobs ont terminé avec succès.
+- **État du lecteur :** la sélection locale et l'aperçu temporisé restent une simulation. La récupération distante, la vérification effective du PIN et le déchiffrement ne sont pas activés.
+- **Prochaine action sécurité :** étude d'intégration isolée DKG/OPAQUE, sans activation des routes API ni raccordement à PostgreSQL.
+
