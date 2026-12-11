@@ -9,3 +9,8 @@ coverage/
 *.log
 .DS_Store
 Thumbs.db
+
+# Android signing material must never be versioned
+*.jks
+*.keystore
+local.properties

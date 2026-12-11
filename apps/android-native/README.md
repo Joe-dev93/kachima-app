@@ -36,4 +36,20 @@ gradle wrapper --gradle-version 9.6.0 --distribution-type bin
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-Le build Release n'est pas encore activé. La clé de signature ne doit jamais être commitée dans le dépôt.
+## Build Release signé
+
+La signature est lue uniquement dans l'environnement : `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Sans ces quatre variables, `assembleRelease` échoue explicitement : aucune APK non signée n'est produite. `testReleaseUnitTest` reste exécutable sans clé.
+
+Les URL sont injectées par `KACHIMA_READER_BASE_URL` et `KACHIMA_API_BASE_URL` (ou les propriétés Gradle `kachimaReaderBaseUrl` et `kachimaApiBaseUrl`). Sans URL HTTPS valide du lecteur, le partage reste désactivé.
+
+Localement :
+
+```bash
+export ANDROID_KEYSTORE_PATH=~/kachima-release.jks ANDROID_KEYSTORE_PASSWORD=... ANDROID_KEY_ALIAS=kachima ANDROID_KEY_PASSWORD=...
+./gradlew testReleaseUnitTest assembleRelease
+"$ANDROID_HOME"/build-tools/37.0.0/apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+```
+
+Sur GitHub : `.github/workflows/build-release-apk.yml` (déclenchement manuel ou tag `v*`) attend les secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` et les variables `KACHIMA_READER_BASE_URL`, `KACHIMA_API_BASE_URL`.
+
+Cette APK ne couvre que la préparation côté expéditeur : le protocole d'accès reste bloqué (voir ADR-003). La clé de signature ne doit jamais être commitée ; sauvegardez-la hors du dépôt.
