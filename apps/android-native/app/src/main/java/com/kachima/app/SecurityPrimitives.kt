@@ -49,7 +49,10 @@ internal object ImageValidation {
 
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { stream ->
+            // With inJustDecodeBounds the call returns null by design: the result is
+            // carried by `options`, so the return value must not be used as a success flag.
             BitmapFactory.decodeStream(stream, null, options)
+            true
         } ?: error("Image illisible")
 
         require(options.outMimeType in setOf("image/jpeg", "image/png", "image/webp")) {
