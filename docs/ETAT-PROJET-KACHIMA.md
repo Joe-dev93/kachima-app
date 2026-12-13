@@ -242,6 +242,7 @@ Le chantier de sécurité reste distinct et bloquant pour le parcours complet : 
 
 | 2026-12-09 | PR #31 fusionnée : synchronisation du document central après les PR #29 et #30. CI de la PR #31 réussie sur les quatre jobs. | [PR #31](https://github.com/Joe-dev93/kachima-app/pull/31), commit `acd360d61b1b1b03180142e1f6710f6094a0a8ca`, CI `48272891339` |
 | 2026-12-09 | PR #32 fusionnée : contrôle de signature JPEG/PNG/WebP côté mobile avant copie en cache ; tests unitaires dédiés. CI PR 4/4 verte ; build APK PR en cours. | [PR #32](https://github.com/Joe-dev93/kachima-app/pull/32), commit `12350ee7c7587b3b86c8f882bfbf37a750d3769d`, CI `48273494551`, Android `48273494526` |
+| 2026-12-12 | Première APK Release signée produite et vérifiée localement (`apksigner verify` : v2 valide). Correction du workflow Release : `testDebugUnitTest` à la place de `testReleaseUnitTest`. Les jobs GitHub Actions de la PR ne démarrent pas : paiements du compte échoués ou plafond de dépenses atteint. | PR #59 |
 
 
 ## 10. Mise à jour vérifiée — 10 décembre 2026 (PR #39 à #55)
@@ -270,6 +271,6 @@ Poursuivre le banc d'intégration isolé DKG/OPAQUE décrit en section 12.6 et d
 2. Routes API sensibles, idempotence, anti-brute-force, révocation et zéro donnée sensible en clair dans PostgreSQL : non réalisés / bloqués par validation du protocole.
 3. Application Kotlin/Compose, `FLAG_SECURE` et validation d'image : fondation réalisée ; partage natif réel encore à raccorder.
 4. Parcours bout-en-bout expéditeur → lecteur → PIN → déchiffrement → 15 secondes → révocation : non réalisé.
-5. `./gradlew assembleRelease` et `apksigner verify` sur l'APK finale signée : pipeline préparée, exécution et artefact final non validés.
+5. `./gradlew assembleRelease` et `apksigner verify` sur l'APK finale signée : **réalisés localement le 12 décembre 2026** par le propriétaire du dépôt (Windows, JDK 17, Gradle 9.6.0, keystore PKCS12 RSA 3072 hors dépôt). `./gradlew testDebugUnitTest assembleRelease` : `BUILD SUCCESSFUL` ; `apksigner verify` : `Verifies`, schéma v2 valide, un signataire, empreinte SHA-256 du certificat `19b67c926c6ba34ea5c9bf3b9d12743e23e7e50d9fb81cb2941f4980cd0f5798`. Non validés : exécution du workflow GitHub Release (les jobs GitHub Actions ne démarrent pas tant que la facturation du compte n'est pas rétablie), installation et lancement de l'APK sur téléphone. Cette APK ne contient que la préparation côté expéditeur ; le partage reste désactivé. Les tâches `testReleaseUnitTest` n'existent pas avec AGP 9 : seule `testDebugUnitTest` est disponible.
 
 Ne pas recommencer les contrôles déjà verts sans changement de code ou défaut reproduit. Mettre à jour cette section après chaque lot effectivement fusionné.
