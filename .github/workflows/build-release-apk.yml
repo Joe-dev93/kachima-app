@@ -77,7 +77,10 @@ jobs:
         run: |
           APK_PATH="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK_PATH"
-          apksigner verify --verbose --print-certs "$APK_PATH"
+          # apksigner is not on PATH on the runner: call it from the pinned build-tools.
+          APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
 
       - name: Cleanup Keystore
         if: always()
