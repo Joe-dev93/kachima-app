@@ -189,6 +189,14 @@ jobs:
         run: |
           sudo make -C security-lab/vendor/liboprf/src install PREFIX=/usr
           sudo ldconfig
+      
+      - name: Tester l'adaptateur local de part DKG vers OPAQUE
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -I/usr/include \
+            security-lab/libopaque/opaque_keygen_adapter.c \
+            security-lab/libopaque/test_opaque_keygen_adapter.c \
+            -o "$RUNNER_TEMP/test-opaque-keygen-adapter"
+          "$RUNNER_TEMP/test-opaque-keygen-adapter"
 
       - name: Compiler et installer libopaque
         run: |
@@ -225,6 +233,9 @@ jobs:
       - name: Exécuter les tests de référence OPAQUE-Store
         working-directory: security-lab/vendor/opaque-store
         run: python -m unittest discover -s test -v
+
+      - name: Vérifier le partage zéro 3hashTDH entre processus pairs
+        run: python security-lab/libopaque/test_zero_share_distribution.py
 
       - name: Vérifier le PIN KACHIMA à quatre chiffres avec seuil 2-sur-3
         env:
