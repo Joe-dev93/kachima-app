@@ -189,6 +189,14 @@ jobs:
         run: |
           sudo make -C security-lab/vendor/liboprf/src install PREFIX=/usr
           sudo ldconfig
+      
+      - name: Tester l'adaptateur local de part DKG vers OPAQUE
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -I/usr/include \
+            security-lab/libopaque/opaque_keygen_adapter.c \
+            security-lab/libopaque/test_opaque_keygen_adapter.c \
+            -o "$RUNNER_TEMP/test-opaque-keygen-adapter"
+          "$RUNNER_TEMP/test-opaque-keygen-adapter"
 
       - name: Compiler et installer libopaque
         run: |
