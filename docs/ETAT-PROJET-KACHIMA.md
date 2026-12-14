@@ -244,6 +244,7 @@ Le chantier de sécurité reste distinct et bloquant pour le parcours complet : 
 | 2026-12-09 | PR #32 fusionnée : contrôle de signature JPEG/PNG/WebP côté mobile avant copie en cache ; tests unitaires dédiés. CI PR 4/4 verte ; build APK PR en cours. | [PR #32](https://github.com/Joe-dev93/kachima-app/pull/32), commit `12350ee7c7587b3b86c8f882bfbf37a750d3769d`, CI `48273494551`, Android `48273494526` |
 | 2026-12-12 | Première APK Release signée produite et vérifiée localement (`apksigner verify` : v2 valide). Correction du workflow Release : `testDebugUnitTest` à la place de `testReleaseUnitTest`. Les jobs GitHub Actions de la PR ne démarrent pas : paiements du compte échoués ou plafond de dépenses atteint. | PR #59 |
 | 2026-12-13 | Workflow GitHub Release validé de bout en bout : APK signée produite et vérifiée par `apksigner` (empreinte identique au build local) ; correctifs PR #59 (`testDebugUnitTest`) et PR #60 (chemin d'`apksigner`). Facturation Actions rétablie. | PR #59, PR #60, run `49090098799` |
+| 2026-12-14 | Photo : deux défauts d'`inJustDecodeBounds` corrigés (validation, PR #62 ; aperçu, PR #63). Décision de périmètre : expéditeur Android seul, destinataire via le lecteur Web (ADR-004) ; pas de portage Windows/macOS pour l'instant. | PR #62, PR #63, ADR-004 |
 
 
 ## 10. Mise à jour vérifiée — 10 décembre 2026 (PR #39 à #55)
