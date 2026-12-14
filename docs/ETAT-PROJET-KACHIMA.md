@@ -5,7 +5,7 @@
 **Dernier commit de code de l'API :** `96d19216f2b45017e74b0546f3b812507c1a1e1d` — gestion du cas où un signal d'arrêt arrive pendant la vérification initiale de PostgreSQL.  
 **Dernier commit du banc d'essai sécurité :** `c54a7e1f5e52b37534baf645461aec685c39455a` — test d'intégration OPAQUE à seuil 2-sur-3 et vérification PIN quatre chiffres.  
 **Commit de l'inventaire des ports :** `e877aab9c3cec67985dcc52416be1ec27a6cf3c1` — audit et classification des dépendances applicatives.  
-**CI récente :** la CI post-fusion de la PR #30 [48272654335](https://github.com/Joe-dev93/kachima-app/actions/runs/48272654335) a réussi sur les quatre jobs. La CI de la PR #32 [48273494551](https://github.com/Joe-dev93/kachima-app/actions/runs/48273494551) a également réussi sur les quatre jobs.
+**CI récente :** la CI post-fusion de la PR #39 [48500491264](https://github.com/Joe-dev93/kachima-app/actions/runs/48500491264) a réussi sur les quatre jobs (TypeScript, TOPRF, DKG et OPAQUE C).
 
 Ce document est le point de reprise opérationnel. Il prévaut sur les anciens résumés de progression lorsque ceux-ci contredisent l'état vérifié du dépôt.
 
@@ -246,6 +246,7 @@ Le chantier de sécurité reste distinct et bloquant pour le parcours complet : 
 | 2026-12-13 | Workflow GitHub Release validé de bout en bout : APK signée produite et vérifiée par `apksigner` (empreinte identique au build local) ; correctifs PR #59 (`testDebugUnitTest`) et PR #60 (chemin d'`apksigner`). Facturation Actions rétablie. | PR #59, PR #60, run `49090098799` |
 | 2026-12-14 | Photo : deux défauts d'`inJustDecodeBounds` corrigés (validation, PR #62 ; aperçu, PR #63). Décision de périmètre : expéditeur Android seul, destinataire via le lecteur Web (ADR-004) ; pas de portage Windows/macOS pour l'instant. | PR #62, PR #63, ADR-004 |
 | 2026-12-14 | APK 0.1.1 installée et testée sur téléphone Android : parcours photo, aperçu, brouillon et effacement conformes. Ordre des étapes imposé (photo puis message). Reste hors périmètre : chiffrement, dissimulation, lecteur Web fonctionnel, test de bout en bout (protocole d'accès non approuvé). | PR #65, build `e0fda85` |
+| 2026-12-14 | PR #41 (spécification de liaison photo / paquet / référence Reader, proposition non validée), PR #57 (test C de l'adaptateur local part DKG → callback OPAQUE) et PR #40 (audit source des interfaces DKG/OPAQUE, section 13 du protocole d'accès) intégrées. Documents et banc de laboratoire uniquement : aucun protocole, aucune route API ni persistance de données de déverrouillage n'est approuvé. | PR #40, PR #41, PR #57 |
 
 
 ## 10. Mise à jour vérifiée — 10 décembre 2026 (PR #39 à #55)
