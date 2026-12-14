@@ -35,8 +35,8 @@ android {
         applicationId = "com.kachima.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
         buildConfigField("String", "READER_BASE_URL", readerBaseUrl.asBuildConfigLiteral())
         buildConfigField("String", "API_BASE_URL", apiBaseUrl.asBuildConfigLiteral())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

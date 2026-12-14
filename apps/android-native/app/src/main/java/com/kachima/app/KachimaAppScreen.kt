@@ -29,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,8 +44,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -215,7 +214,11 @@ internal fun KachimaAppScreen() {
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Le texte reste uniquement en mémoire locale. Il n'est pas encore chiffré ni partagé.",
+                        if (selectedImage == null) {
+                            "Étape 2 : choisissez d'abord une photo (étape 1) pour pouvoir écrire votre message."
+                        } else {
+                            "Le texte reste uniquement en mémoire locale. Il n'est pas encore chiffré ni partagé."
+                        },
                         color = KachimaText,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -223,6 +226,7 @@ internal fun KachimaAppScreen() {
                     OutlinedTextField(
                         value = messageText,
                         onValueChange = { messageText = MessageDraft.limit(it) },
+                        enabled = selectedImage != null,
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 4,
                         maxLines = 6,
@@ -287,27 +291,26 @@ private fun InfoCard(title: String, body: String) {
 @androidx.compose.runtime.Composable
 private fun PhotoPreview(context: Context, uri: Uri?) {
     var bitmap by remember(uri) { mutableStateOf<Bitmap?>(null) }
+    var failure by remember(uri) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(uri) {
         bitmap = null
+        failure = null
         if (uri != null) {
-            val decoded = loadBoundedPreview(context, uri)
-            if (kotlin.coroutines.coroutineContext.isActive) {
+            try {
+                val decoded = loadBoundedPreview(context, uri)
                 bitmap = decoded
-            } else {
-                decoded?.recycle()
+                if (decoded == null) failure = "décodage impossible"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                // Shown on screen so a test on a real phone tells exactly what failed.
+                failure = error::class.java.simpleName
             }
         }
     }
-
-    // Capture the value: reading the state inside onDispose would return the NEW bitmap
-    // and recycle it right after it was loaded.
-    val bitmapToRelease = bitmap
-    DisposableEffect(bitmapToRelease) {
-        onDispose {
-            bitmapToRelease?.takeUnless { it.isRecycled }?.recycle()
-        }
-    }
+    // The bitmap is deliberately NOT recycled by hand: the garbage collector releases it,
+    // which removes any risk of drawing a recycled bitmap.
 
     Card(
         modifier = Modifier.fillMaxWidth().height(220.dp),
@@ -316,7 +319,7 @@ private fun PhotoPreview(context: Context, uri: Uri?) {
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val currentBitmap = bitmap
-            if (currentBitmap != null && !currentBitmap.isRecycled) {
+            if (currentBitmap != null) {
                 Image(
                     bitmap = currentBitmap.asImageBitmap(),
                     contentDescription = "Aperçu de la photo sélectionnée",
@@ -325,7 +328,11 @@ private fun PhotoPreview(context: Context, uri: Uri?) {
                 )
             } else {
                 Text(
-                    if (uri == null) "AUCUNE PHOTO SÉLECTIONNÉE" else "Chargement de l'aperçu…",
+                    when {
+                        uri == null -> "AUCUNE PHOTO SÉLECTIONNÉE"
+                        failure != null -> "Aperçu indisponible ($failure)"
+                        else -> "Chargement de l'aperçu…"
+                    },
                     color = KachimaText.copy(alpha = 0.8f),
                     style = MaterialTheme.typography.labelMedium,
                     textAlign = TextAlign.Center
