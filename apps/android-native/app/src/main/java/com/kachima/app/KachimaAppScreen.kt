@@ -300,9 +300,12 @@ private fun PhotoPreview(context: Context, uri: Uri?) {
         }
     }
 
-    DisposableEffect(bitmap) {
+    // Capture the value: reading the state inside onDispose would return the NEW bitmap
+    // and recycle it right after it was loaded.
+    val bitmapToRelease = bitmap
+    DisposableEffect(bitmapToRelease) {
         onDispose {
-            bitmap?.takeUnless { it.isRecycled }?.recycle()
+            bitmapToRelease?.takeUnless { it.isRecycled }?.recycle()
         }
     }
 
@@ -336,7 +339,10 @@ private suspend fun loadBoundedPreview(context: Context, uri: Uri): Bitmap? =
     withContext(Dispatchers.IO) {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use {
+            // With inJustDecodeBounds the call returns null by design: the result is
+            // carried by `bounds`, so the return value must not be used as a success flag.
             BitmapFactory.decodeStream(it, null, bounds)
+            true
         } ?: return@withContext null
 
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
