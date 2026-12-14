@@ -215,7 +215,11 @@ internal fun KachimaAppScreen() {
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Le texte reste uniquement en mémoire locale. Il n'est pas encore chiffré ni partagé.",
+                        if (selectedImage == null) {
+                            "Étape 2 : choisissez d'abord une photo (étape 1) pour pouvoir écrire votre message."
+                        } else {
+                            "Le texte reste uniquement en mémoire locale. Il n'est pas encore chiffré ni partagé."
+                        },
                         color = KachimaText,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -223,6 +227,7 @@ internal fun KachimaAppScreen() {
                     OutlinedTextField(
                         value = messageText,
                         onValueChange = { messageText = MessageDraft.limit(it) },
+                        enabled = selectedImage != null,
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 4,
                         maxLines = 6,
