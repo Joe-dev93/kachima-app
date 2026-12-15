@@ -16,7 +16,7 @@ Deux expériences sont prévues :
 
 1. Ouvrir KACHIMA et choisir « Créer un message secret ».
 2. Sélectionner ou prendre une photo.
-3. Rédiger un message de 500 caractères maximum.
+3. Rédiger un message de 140 octets UTF-8 maximum (valeur provisoire, voir ADR-005).
 4. Générer les éléments cryptographiques et intégrer le contenu chiffré à l'image.
 5. Vérifier que l'image produite contient bien le paquet secret.
 6. Afficher le code d'accès à quatre chiffres pendant cinq secondes. L'utilisateur doit pouvoir le mémoriser ou le communiquer séparément.
@@ -82,7 +82,7 @@ Le principe d'un service serveur minimal est accepté. Il contrôle les tentativ
 
 - Le destinataire n'a pas à installer KACHIMA.
 - Aucun compte destinataire n'est requis pour le parcours de lecture.
-- La limite du message est de 500 caractères.
+- La limite du message est de 140 octets UTF-8 dans l'application Android (provisoire, voir ADR-005) ; la règle partagée `@kachima/core` reste à aligner.
 - Le code est composé de quatre chiffres et affiché cinq secondes côté expéditeur.
 - Le message déchiffré est affiché quinze secondes.
 - Le partage passe par les applications tierces et le mécanisme de partage du système.

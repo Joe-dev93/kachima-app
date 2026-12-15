@@ -234,7 +234,7 @@ internal fun KachimaAppScreen() {
                         placeholder = { Text("Écrivez votre message ici…") }
                     )
                     Text(
-                        "${MessageDraft.count(messageText)} / ${MessageDraft.MAX_CODE_POINTS}",
+                        "${MessageDraft.usedBytes(messageText)} / ${MessageDraft.MAX_UTF8_BYTES} octets",
                         color = KachimaText.copy(alpha = 0.75f),
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.align(Alignment.End).padding(top = 6.dp)
