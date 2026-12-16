@@ -6,6 +6,7 @@ Ce dossier regroupe les spécifications fonctionnelles, l'architecture, les déc
 
 - [État de référence du projet](ETAT-PROJET-KACHIMA.md) — source de vérité opérationnelle : validé, réalisé, en cours, restant et prochaine action exacte.
 - [Spécification de sécurité — accès et déverrouillage V1](protocole-acces-deverrouillage-v1.md) — étude comparative et candidate OPAQUE : code à quatre chiffres, clé d’exportation côté client, menaces et limites de compromission.
+- [Cahier des charges — module de dissimulation V1](specification-module-dissimulation-v1.md) — interface, critères d’acceptation et candidats, sans choix de méthode.
 - [Orchestration applicative API V1](architecture-orchestration-applicative-v1.md) — responsabilités, séquences des trois opérations, dépendances bloquées et lots de réalisation.
 - [Inventaire des ports applicatifs V1](ports-applicatifs-v1.md) — dépendances réutilisables, ports déjà présents et interfaces reportées car liées aux protocoles de sécurité.
 - [Banc d'essai TOPRF](../security-lab/toprf/README.md) — tests isolés de la primitive OPRF à seuil 2-sur-3.
