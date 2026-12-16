@@ -251,6 +251,7 @@ Le chantier de sécurité reste distinct et bloquant pour le parcours complet : 
 | 2026-12-15 | Décisions du propriétaire consignées (ADR-005) : stéganographie conservée, lecture en ligne, 3 essais par message, trois domaines d'exploitation indépendants, libopaque/liboprf en piste de laboratoire sans adoption. Limite du brouillon Android réduite à 140 octets UTF-8 (PR #68, valeur provisoire) ; `@kachima/core`, OpenAPI et lecteur à aligner après validation du protocole. Version 0.1.2 (`versionCode` 3). | PR #67, #68 |
 | 2026-12-16 | Cahier des charges du module de dissimulation (interface, critères d'acceptation, candidats) ; aucune méthode choisie, Phasm non compilé. | `docs/specification-module-dissimulation-v1.md` |
 | 2026-12-16 | Banc d'essai de dissimulation `security-lab/stego-bench` (sept critères du cahier des charges, adaptateurs interchangeables, test CI). Validation de l'outil sur photos synthétiques : témoin LSB échoue toute recompression, prototype DCT jetable satisfait les critères de robustesse mais pas la qualité visuelle (PSNR 33,3 dB pour 38 dB minimum). Aucune méthode choisie ; à refaire sur photos réelles. | `security-lab/stego-bench/` |
+| 2026-12-16 | Dossier de revue cryptographique indépendante (périmètre, hypothèses, état des preuves de laboratoire, douze questions au relecteur, pièces à fournir) ; brouillon à valider avant envoi, aucun relecteur choisi. | `docs/dossier-revue-cryptographique-v1.md` |
 
 
 ## 10. Mise à jour vérifiée — 10 décembre 2026 (PR #39 à #55)
