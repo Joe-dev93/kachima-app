@@ -160,6 +160,11 @@ internal fun KachimaAppScreen() {
                 textAlign = TextAlign.Center
             )
 
+            InfoCard(
+                title = "Comment ça marche",
+                body = "1. Choisissez une photo.\n2. Écrivez votre message (${MessageDraft.MAX_UTF8_BYTES} octets au maximum).\n3. Le chiffrement et le partage seront ajoutés dans une prochaine version : pour l'instant, rien n'est envoyé et rien n'est enregistré."
+            )
+
             PhotoPreview(context = context, uri = selectedImage)
 
             Button(
@@ -238,6 +243,11 @@ internal fun KachimaAppScreen() {
                         color = KachimaText.copy(alpha = 0.75f),
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.align(Alignment.End).padding(top = 6.dp)
+                    )
+                    Text(
+                        "Une lettre simple compte 1 octet, une lettre accentuée 2, un emoji 4. Au-delà de la limite, le texte est coupé.",
+                        color = KachimaText.copy(alpha = 0.6f),
+                        style = MaterialTheme.typography.labelSmall
                     )
                 }
             }
