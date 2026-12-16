@@ -9,7 +9,8 @@ import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -41,6 +42,9 @@ class PhotoFlowTest {
     @get:Rule val folder = TemporaryFolder()
 
     private var nextPick: Uri? = null
+
+    // Le champ reste identifiable même désactivé (il perd alors son action de saisie).
+    private val draftField = SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText)
 
     private val registryOwner = object : ActivityResultRegistryOwner {
         override val activityResultRegistry = object : ActivityResultRegistry() {
@@ -98,7 +102,7 @@ class PhotoFlowTest {
 
     @Test
     fun draftIsLockedUntilAPhotoIsAccepted() {
-        compose.onNode(hasSetTextAction()).performScrollTo().assertIsNotEnabled()
+        compose.onNode(draftField).performScrollTo().assertIsNotEnabled()
         compose.onNodeWithText("0 / ${MessageDraft.MAX_UTF8_BYTES} octets").assertExists()
         compose.onNodeWithText("Partager — bientôt disponible").performScrollTo().assertIsNotEnabled()
     }
@@ -106,10 +110,10 @@ class PhotoFlowTest {
     @Test
     fun acceptedPhotoUnlocksTheDraftAndCountsBytes() {
         pick(jpeg("a.jpg", 64, 48), "Photo valide : 64 × 48 px.")
-        compose.onNode(hasSetTextAction()).performScrollTo().assertIsEnabled()
+        compose.onNode(draftField).performScrollTo().assertIsEnabled()
         compose.onNodeWithText("Choisir une autre photo").assertExists()
 
-        compose.onNode(hasSetTextAction()).performTextInput("Bonjour é")
+        compose.onNode(draftField).performTextInput("Bonjour é")
         // 8 lettres simples + 1 accent (2 octets) = 10 octets
         waitForText("10 / ${MessageDraft.MAX_UTF8_BYTES} octets")
     }
@@ -117,14 +121,14 @@ class PhotoFlowTest {
     @Test
     fun draftIsCutAtTheByteLimit() {
         pick(jpeg("a.jpg", 64, 48), "Photo valide")
-        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("a".repeat(300))
+        compose.onNode(draftField).performScrollTo().performTextInput("a".repeat(300))
         waitForText("${MessageDraft.MAX_UTF8_BYTES} / ${MessageDraft.MAX_UTF8_BYTES} octets")
     }
 
     @Test
     fun anotherPhotoKeepsTheDraft() {
         pick(jpeg("a.jpg", 64, 48), "Photo valide : 64 × 48 px.")
-        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("abc")
+        compose.onNode(draftField).performScrollTo().performTextInput("abc")
         waitForText("3 / ${MessageDraft.MAX_UTF8_BYTES} octets")
 
         pick(jpeg("b.jpg", 80, 60), "Photo valide : 80 × 60 px.")
@@ -134,12 +138,12 @@ class PhotoFlowTest {
     @Test
     fun removingThePhotoClearsTheDraftAndLocksIt() {
         pick(jpeg("a.jpg", 64, 48), "Photo valide")
-        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("secret")
+        compose.onNode(draftField).performScrollTo().performTextInput("secret")
         waitForText("6 / ${MessageDraft.MAX_UTF8_BYTES} octets")
 
         compose.onNodeWithText("Retirer la photo et effacer le brouillon").performScrollTo().performClick()
         waitForText("0 / ${MessageDraft.MAX_UTF8_BYTES} octets")
-        compose.onNode(hasSetTextAction()).performScrollTo().assertIsNotEnabled()
+        compose.onNode(draftField).performScrollTo().assertIsNotEnabled()
     }
 
     @Test
@@ -150,7 +154,7 @@ class PhotoFlowTest {
             compose.onAllNodesWithText(ImageValidation.ERROR_FORMAT, substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         )
-        compose.onNode(hasSetTextAction()).performScrollTo().assertIsNotEnabled()
+        compose.onNode(draftField).performScrollTo().assertIsNotEnabled()
     }
 
     @Test
