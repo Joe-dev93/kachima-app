@@ -10,6 +10,13 @@ internal object ImageValidation {
     const val MAX_SIDE_PX = 12_000
     const val MAX_TOTAL_PIXELS = 24_000_000L
 
+    const val ERROR_UNREADABLE =
+        "Image illisible : le fichier est abîmé ou n'est plus accessible. Choisissez une autre photo."
+    const val ERROR_FORMAT =
+        "Format non pris en charge. Choisissez une photo JPEG, PNG ou WebP (pas de HEIC, GIF, PDF ou vidéo)."
+    const val ERROR_DIMENSIONS =
+        "Photo trop grande : 12 000 px par côté et 24 mégapixels au maximum. Réduisez-la ou choisissez-en une plus petite."
+
     private fun readHeader(stream: InputStream): ByteArray {
         val header = ByteArray(12)
         var offset = 0
@@ -44,8 +51,8 @@ internal object ImageValidation {
 
     fun validate(context: Context, uri: Uri): Result<Pair<Int, Int>> = runCatching {
         val signature = context.contentResolver.openInputStream(uri)?.use(::readHeader)
-            ?: error("Image illisible")
-        require(hasSupportedSignature(signature)) { "Format d'image non pris en charge" }
+            ?: error(ERROR_UNREADABLE)
+        require(hasSupportedSignature(signature)) { ERROR_FORMAT }
 
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { stream ->
@@ -53,13 +60,13 @@ internal object ImageValidation {
             // carried by `options`, so the return value must not be used as a success flag.
             BitmapFactory.decodeStream(stream, null, options)
             true
-        } ?: error("Image illisible")
+        } ?: error(ERROR_UNREADABLE)
 
         require(options.outMimeType in setOf("image/jpeg", "image/png", "image/webp")) {
-            "Format d'image non pris en charge"
+            ERROR_FORMAT
         }
         require(dimensionsAreAllowed(options.outWidth, options.outHeight)) {
-            "Dimensions d'image hors limites"
+            ERROR_DIMENSIONS
         }
         options.outWidth to options.outHeight
     }
