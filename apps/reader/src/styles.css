@@ -29,3 +29,11 @@ button:hover {
   cursor: progress;
   opacity: 0.75;
 }
+
+.steps {
+  margin: 18px 0;
+  padding-left: 22px;
+  line-height: 1.6;
+  font-size: 14px;
+  color: #cfe0ec;
+}

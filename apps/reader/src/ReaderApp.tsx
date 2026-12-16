@@ -6,25 +6,17 @@ import {
   READER_LOCAL_PREVIEW_DURATION_MS,
   validateReaderImageDecoded,
 } from "./lib/reader";
+import {
+  describeImageError,
+  HOW_IT_WORKS_STEPS,
+  MISSING_REFERENCE_MESSAGE,
+  UNVERIFIABLE_FILE_MESSAGE,
+} from "./lib/messages";
 
 type SelectedImage = {
   file: File;
   url: string;
 };
-
-function getImageError(reason: string): string {
-  if (reason === "missing") return "Aucune image sélectionnée.";
-  if (reason === "unsupported-type") {
-    return "Format non accepté. Choisissez un fichier JPEG, PNG ou WebP.";
-  }
-  if (reason === "invalid-content") {
-    return "Le contenu du fichier ne correspond pas à une image JPEG, PNG ou WebP valide.";
-  }
-  if (reason === "dimensions-too-large") {
-    return "Cette image dépasse les dimensions prises en charge (12 000 pixels par côté et 24 mégapixels au total).";
-  }
-  return "Image vide ou supérieure à 15 Mo.";
-}
 
 export function ReaderApp() {
   const reference = getMessageReference(window.location.pathname);
@@ -89,7 +81,7 @@ export function ReaderApp() {
       if (!selectionRequestRef.current.isCurrent(requestId)) return;
 
       if (!validation.valid) {
-        setError(getImageError(validation.reason));
+        setError(describeImageError(validation.reason));
         setImage(undefined);
         input.value = "";
         return;
@@ -99,7 +91,7 @@ export function ReaderApp() {
       setImage({ file, url: URL.createObjectURL(file) });
     } catch {
       if (!selectionRequestRef.current.isCurrent(requestId)) return;
-      setError("Impossible de vérifier ce fichier. Choisissez une autre image.");
+      setError(UNVERIFIABLE_FILE_MESSAGE);
       setImage(undefined);
       input.value = "";
     } finally {
@@ -138,8 +130,14 @@ export function ReaderApp() {
         <p role={reference ? undefined : "alert"}>
           {reference
             ? "Référence reçue. Elle identifie le message mais ne donne pas l’autorisation de le lire."
-            : "Lien sans référence KACHIMA valide. Vérifiez le lien reçu avant de continuer."}
+            : MISSING_REFERENCE_MESSAGE}
         </p>
+
+        <ol className="steps" aria-label="Étapes de lecture">
+          {HOW_IT_WORKS_STEPS.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
 
         {reference ? (
           <label className="upload" htmlFor="photo">
