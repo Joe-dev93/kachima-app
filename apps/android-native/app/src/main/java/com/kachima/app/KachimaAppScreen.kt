@@ -1,8 +1,10 @@
 package com.kachima.app
 
+import android.app.Activity
+import android.content.ClipData
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,18 +19,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,11 +44,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CancellationException
+import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -54,45 +65,173 @@ private val KachimaPanel = Color(0xFF061A2B)
 private val KachimaGold = Color(0xFFFFD36A)
 private val KachimaCyan = Color(0xFF00D8EE)
 private val KachimaText = Color(0xFFF3F7FF)
+private val KachimaGood = Color(0xFF5FD39A)
+private val KachimaBad = Color(0xFFFFB6B6)
 
+private enum class Mode { NONE, HIDE, READ }
+
+internal const val SECRET_VISIBLE_SECONDS = 15
+
+/**
+ * Un seul écran : on choisit une photo (ou on la partage vers l'application) et l'application détecte
+ * seule s'il faut cacher un message dedans ou lire celui qu'elle contient.
+ */
 @androidx.compose.runtime.Composable
-internal fun KachimaAppScreen() {
+internal fun KachimaAppScreen(initialUri: Uri? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var selectedImage by remember { mutableStateOf<Uri?>(null) }
-    var messageText by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("Sélectionnez une photo JPEG, PNG ou WebP.") }
-    var selectionError by remember { mutableStateOf<String?>(null) }
-    var isSelecting by remember { mutableStateOf(false) }
+    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var mode by remember { mutableStateOf(Mode.NONE) }
+    var inner by remember { mutableStateOf<ByteArray?>(null) }
+    var message by remember { mutableStateOf("") }
+    var pin by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var info by remember { mutableStateOf<String?>(null) }
+    var infoGood by remember { mutableStateOf(true) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var statusBad by remember { mutableStateOf(false) }
+    var created by remember { mutableStateOf<PhotoCodec.Created?>(null) }
+    var createdFile by remember { mutableStateOf<File?>(null) }
+    var verified by remember { mutableStateOf<Boolean?>(null) }
+    var secret by remember { mutableStateOf<String?>(null) }
+    var secondsLeft by remember { mutableStateOf(0) }
 
-    val picker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                isSelecting = true
-                selectionError = null
-                val result = withContext(Dispatchers.IO) {
-                    ImageValidation.validate(context, uri)
+    fun reset() {
+        secret = null
+        mode = Mode.NONE
+        inner = null
+        message = ""
+        pin = ""
+        info = null
+        status = null
+        created = null
+        createdFile = null
+        verified = null
+    }
+
+    fun take(uri: Uri) {
+        scope.launch {
+            reset()
+            busy = true
+            infoGood = true
+            info = "Analyse de la photo…"
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    ImageValidation.validate(context, uri).getOrThrow()
+                    val loaded = PhotoCodec.load(context, uri)
+                    loaded to PhotoCodec.findMessage(loaded)
                 }
-                result.fold(
-                    onSuccess = { dimensions ->
-                        selectedImage = uri
-                        status = "Photo valide : ${dimensions.first} × ${dimensions.second} px."
-                    },
-                    onFailure = {
-                        selectionError = it.message ?: "Photo refusée."
-                        status = "La photo n'a pas été acceptée."
+            }
+            result.fold(
+                onSuccess = { (loaded, found) ->
+                    bitmap = loaded
+                    if (found != null) {
+                        inner = found
+                        mode = Mode.READ
+                        info = "Cette photo contient un message secret. Entrez le code à 4 chiffres pour le lire."
+                    } else {
+                        mode = Mode.HIDE
+                        info = "Aucun message dans cette photo : vous pouvez en cacher un."
                     }
-                )
-                isSelecting = false
+                },
+                onFailure = {
+                    bitmap = null
+                    infoGood = false
+                    info = it.message ?: ImageValidation.ERROR_UNREADABLE
+                }
+            )
+            busy = false
+        }
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) take(uri)
+    }
+
+    LaunchedEffect(initialUri) {
+        if (initialUri != null) take(initialUri)
+    }
+
+    // Le message s'efface seul après quelques secondes.
+    LaunchedEffect(secret) {
+        if (secret != null) {
+            secondsLeft = SECRET_VISIBLE_SECONDS
+            while (secondsLeft > 0) {
+                delay(1000)
+                secondsLeft -= 1
             }
-        } else {
-            status = if (selectedImage == null) {
-                "Aucune photo sélectionnée."
-            } else {
-                "Sélection annulée : la photo actuelle est conservée."
+            secret = null
+        }
+    }
+
+    // Et dès que l'application passe en arrière-plan.
+    DisposableEffect(context) {
+        val owner = context as? LifecycleOwner
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) secret = null
+        }
+        owner?.lifecycle?.addObserver(observer)
+        onDispose { owner?.lifecycle?.removeObserver(observer) }
+    }
+
+    fun runHide() {
+        val bmp = bitmap
+        if (bmp == null) { statusBad = true; status = "Choisissez d'abord une photo."; return }
+        if (MessageDraft.usedBytes(message) == 0) { statusBad = true; status = "Écrivez votre message."; return }
+        if (!SecretCodec.isValidPin(pin)) { statusBad = true; status = "Le code doit faire exactement 4 chiffres."; return }
+        val text = message
+        val code = pin
+        scope.launch {
+            busy = true
+            statusBad = false
+            status = "Chiffrement et dissimulation en cours…"
+            created = null
+            verified = null
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    val c = PhotoCodec.hide(bmp, text, code)
+                    val ok = runCatching {
+                        val back = PhotoCodec.findMessage(PhotoCodec.decodeBytes(c.jpeg))
+                        back != null && SecretCodec.decrypt(back, code) == text
+                    }.getOrDefault(false)
+                    val dir = File(context.cacheDir, "shared").apply { mkdirs() }
+                    val file = File(dir, "kachima-photo-secrete.jpg")
+                    file.writeBytes(c.jpeg)
+                    Triple(c, ok, file)
+                }
             }
+            outcome.fold(
+                onSuccess = { (c, ok, file) ->
+                    created = c
+                    createdFile = file
+                    verified = ok
+                    status = null
+                    pin = ""
+                    sharePhoto(context, file, c)
+                },
+                onFailure = {
+                    statusBad = true
+                    status = it.message ?: "Une erreur est survenue."
+                }
+            )
+            busy = false
+        }
+    }
+
+    fun runRead() {
+        val encrypted = inner ?: return
+        if (!SecretCodec.isValidPin(pin)) { statusBad = true; status = "Le code doit faire exactement 4 chiffres."; return }
+        val code = pin
+        scope.launch {
+            busy = true
+            statusBad = false
+            status = "Déchiffrement…"
+            val result = withContext(Dispatchers.IO) { runCatching { SecretCodec.decrypt(encrypted, code) } }
+            result.fold(
+                onSuccess = { secret = it; status = null; pin = "" },
+                onFailure = { statusBad = true; status = "Code incorrect. Vérifiez-le et réessayez." }
+            )
+            busy = false
         }
     }
 
@@ -102,74 +241,20 @@ internal fun KachimaAppScreen() {
                 .fillMaxSize()
                 .background(KachimaNavy)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 22.dp),
+                .padding(horizontal = 20.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 52.dp, height = 34.dp)
-                        .background(Color.Transparent, RoundedCornerShape(50))
-                        .padding(3.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(KachimaCyan.copy(alpha = 0.18f), RoundedCornerShape(50))
-                    )
-                    Text("◉", color = KachimaGold, style = MaterialTheme.typography.headlineMedium)
-                }
-                Column {
-                    Text(
-                        "KACHIMA",
-                        color = KachimaGold,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        "LA CONFIDENTIALITÉ EN IMAGE",
-                        color = KachimaCyan,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
+            Column(Modifier.fillMaxWidth()) {
+                Text("KACHIMA", color = KachimaGold, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                Text("UN MESSAGE DANS UNE PHOTO", color = KachimaCyan, style = MaterialTheme.typography.labelSmall)
             }
 
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "ESPACE EXPÉDITEUR",
-                color = KachimaCyan,
-                style = MaterialTheme.typography.labelMedium
-            )
-            Text(
-                "Choisissez votre photo",
-                color = KachimaGold,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                "Sélectionnez une image depuis votre téléphone. Elle reste locale pendant cette étape.",
-                color = KachimaText,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center
-            )
-
-            InfoCard(
-                title = "Comment ça marche",
-                body = "1. Choisissez une photo.\n2. Écrivez votre message (${MessageDraft.MAX_UTF8_BYTES} octets au maximum).\n3. Le chiffrement et le partage seront ajoutés dans une prochaine version : pour l'instant, rien n'est envoyé et rien n'est enregistré."
-            )
-
-            PhotoPreview(context = context, uri = selectedImage)
+            PhotoCard(bitmap)
 
             Button(
                 onClick = { picker.launch(arrayOf("image/jpeg", "image/png", "image/webp")) },
-                enabled = !isSelecting,
+                enabled = !busy,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = KachimaGold,
@@ -177,110 +262,173 @@ internal fun KachimaAppScreen() {
                     disabledContainerColor = KachimaGold.copy(alpha = 0.45f)
                 )
             ) {
-                Text(
-                    if (isSelecting) "Vérification de la photo…"
-                    else if (selectedImage == null) "Sélectionner une photo"
-                    else "Choisir une autre photo",
-                    fontWeight = FontWeight.Bold
-                )
+                Text(if (bitmap == null) "Choisir une photo" else "Changer de photo", fontWeight = FontWeight.Bold)
             }
-
-            if (selectedImage != null) {
-                TextButton(onClick = {
-                    selectedImage = null
-                    messageText = ""
-                    selectionError = null
-                    status = "Photo retirée. Le brouillon a été effacé de l'écran."
-                }) {
-                    Text("Retirer la photo et effacer le brouillon", color = Color(0xFFFFBDAA))
-                }
-            }
-
             Text(
-                status,
-                color = if (selectionError == null) KachimaText else Color(0xFFFFB6B6),
+                "Pour cacher un message, ou pour lire celui d'une photo reçue. Vous pouvez aussi partager une photo reçue vers KACHIMA.",
+                color = KachimaText.copy(alpha = 0.75f),
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center
             )
-            if (selectionError != null) {
-                InfoCard(title = "Photo refusée", body = selectionError!!)
+
+            val shownInfo = info
+            if (shownInfo != null) {
+                Text(
+                    shownInfo,
+                    color = if (infoGood) KachimaText else KachimaBad,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("info")
+                )
             }
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = KachimaPanel),
-                shape = RoundedCornerShape(15.dp)
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(
-                        "Votre brouillon de message",
-                        color = KachimaGold,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        if (selectedImage == null) {
-                            "Étape 2 : choisissez d'abord une photo (étape 1) pour pouvoir écrire votre message."
-                        } else {
-                            "Le texte reste uniquement en mémoire locale. Il n'est pas encore chiffré ni partagé."
-                        },
-                        color = KachimaText,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = messageText,
-                        onValueChange = { messageText = MessageDraft.limit(it) },
-                        enabled = selectedImage != null,
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 4,
-                        maxLines = 6,
-                        label = { Text("Message (facultatif)") },
-                        placeholder = { Text("Écrivez votre message ici…") }
-                    )
-                    Text(
-                        "${MessageDraft.usedBytes(messageText)} / ${MessageDraft.MAX_UTF8_BYTES} octets",
-                        color = KachimaText.copy(alpha = 0.75f),
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.align(Alignment.End).padding(top = 6.dp)
-                    )
-                    Text(
-                        "Une lettre simple compte 1 octet, une lettre accentuée 2, un emoji 4. Au-delà de la limite, le texte est coupé.",
-                        color = KachimaText.copy(alpha = 0.6f),
-                        style = MaterialTheme.typography.labelSmall
-                    )
+            if (mode == Mode.HIDE) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = KachimaPanel),
+                    shape = RoundedCornerShape(15.dp)
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Écrivez votre message", color = KachimaGold, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(
+                            value = message,
+                            onValueChange = { message = MessageDraft.limit(it) },
+                            modifier = Modifier.fillMaxWidth().testTag("message"),
+                            minLines = 3,
+                            maxLines = 6,
+                            label = { Text("Message") }
+                        )
+                        Text(
+                            "${MessageDraft.usedBytes(message)} / ${MessageDraft.MAX_UTF8_BYTES} octets",
+                            color = KachimaText.copy(alpha = 0.75f),
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.align(Alignment.End)
+                        )
+                        PinField(pin) { pin = it }
+                        Button(
+                            onClick = { runHide() },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = KachimaGold,
+                                contentColor = KachimaNavy,
+                                disabledContainerColor = KachimaGold.copy(alpha = 0.45f)
+                            )
+                        ) { Text("Cacher et envoyer", fontWeight = FontWeight.Bold) }
+                    }
                 }
             }
 
-            InfoCard(
-                title = "Étape 1 — Sélection locale",
-                body = "Formats acceptés : JPEG, PNG et WebP. Dimensions maximales : 12 000 px par côté et 24 mégapixels. La photo n'est pas envoyée à un serveur par cette étape."
-            )
-            InfoCard(
-                title = "Fonctions encore en développement",
-                body = "Le chiffrement, la dissimulation du message dans l'image et le lecteur Web ne sont pas encore raccordés. Aucun message secret final n'a été créé ou partagé."
-            )
-
-            Button(
-                onClick = {},
-                enabled = false,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                colors = ButtonDefaults.buttonColors(
-                    disabledContainerColor = Color(0xFF17435A),
-                    disabledContentColor = KachimaText.copy(alpha = 0.8f)
-                )
-            ) {
-                Text("Partager — bientôt disponible")
+            if (mode == Mode.READ) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = KachimaPanel),
+                    shape = RoundedCornerShape(15.dp)
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Entrez le code à 4 chiffres", color = KachimaGold, fontWeight = FontWeight.Bold)
+                        PinField(pin) {
+                            pin = it
+                            if (it.length == SecretCodec.PIN_DIGITS && !busy) runRead()
+                        }
+                        Button(
+                            onClick = { runRead() },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = KachimaGold,
+                                contentColor = KachimaNavy,
+                                disabledContainerColor = KachimaGold.copy(alpha = 0.45f)
+                            )
+                        ) { Text("Lire le message", fontWeight = FontWeight.Bold) }
+                    }
+                }
             }
 
-            Text(
-                "Le brouillon n'est pas enregistré durablement. Retirer la photo efface le texte de l'écran ; cela ne garantit pas l'effacement sécurisé de toutes les traces.",
-                color = Color(0xFF91A9BA),
-                style = MaterialTheme.typography.labelSmall,
-                textAlign = TextAlign.Center
+            val shownStatus = status
+            if (shownStatus != null) {
+                Text(
+                    shownStatus,
+                    color = if (statusBad) KachimaBad else KachimaText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("status")
+                )
+            }
+
+            val readyFile = createdFile
+            val readyPhoto = created
+            if (readyFile != null && readyPhoto != null) {
+                InfoCard(
+                    title = "Votre photo secrète est prête",
+                    body = (if (verified == true) "Vérifié : la photo se relit correctement avec votre code.\n"
+                    else "La vérification a échoué. Essayez avec une autre photo, plus détaillée.\n") +
+                        "Envoyez-la comme une photo, puis donnez le code de vive voix. Une capture d'écran ou un recadrage détruit le message."
+                )
+                OutlinedButton(
+                    onClick = { sharePhoto(context, readyFile, readyPhoto) },
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) { Text("Envoyer à nouveau", color = KachimaGold) }
+            }
+
+            val shownSecret = secret
+            if (shownSecret != null) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = KachimaPanel),
+                    shape = RoundedCornerShape(15.dp)
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("MESSAGE SECRET", color = KachimaCyan, style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            shownSecret,
+                            color = KachimaText,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.testTag("secret")
+                        )
+                        Box(
+                            Modifier
+                                .fillMaxWidth(secondsLeft.coerceIn(0, SECRET_VISIBLE_SECONDS) / SECRET_VISIBLE_SECONDS.toFloat())
+                                .height(6.dp)
+                                .background(KachimaCyan, RoundedCornerShape(6.dp))
+                        )
+                        Text(
+                            "Il disparaît dans $secondsLeft secondes.",
+                            color = KachimaText.copy(alpha = 0.75f),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                        OutlinedButton(onClick = { secret = null }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Masquer maintenant", color = KachimaGold)
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(4.dp))
+            InfoCard(
+                title = "Limites à connaître",
+                body = "Un code à 4 chiffres n'offre que 10 000 possibilités : une personne qui a la photo et sait programmer peut le retrouver. " +
+                    "Il protège contre les curieux, pas contre un attaquant déterminé. " +
+                    "Le message survit à la recompression habituelle des messageries, pas à un recadrage, une rotation ou une capture d'écran. " +
+                    "Un spécialiste peut détecter qu'une photo contient des données cachées. " +
+                    "Cette application n'a pas été auditée par un expert indépendant."
             )
+            Text("KACHIMA ${BuildConfig.VERSION_NAME}", color = Color(0xFF91A9BA), style = MaterialTheme.typography.labelSmall)
         }
     }
+}
+
+@androidx.compose.runtime.Composable
+private fun PinField(value: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { raw -> onChange(raw.filter { it in '0'..'9' }.take(SecretCodec.PIN_DIGITS)) },
+        modifier = Modifier.fillMaxWidth().testTag("pin"),
+        singleLine = true,
+        label = { Text("Code à 4 chiffres") },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        visualTransformation = PasswordVisualTransformation()
+    )
 }
 
 @androidx.compose.runtime.Composable
@@ -299,83 +447,45 @@ private fun InfoCard(title: String, body: String) {
 }
 
 @androidx.compose.runtime.Composable
-private fun PhotoPreview(context: Context, uri: Uri?) {
-    var bitmap by remember(uri) { mutableStateOf<Bitmap?>(null) }
-    var failure by remember(uri) { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(uri) {
-        bitmap = null
-        failure = null
-        if (uri != null) {
-            try {
-                val decoded = loadBoundedPreview(context, uri)
-                bitmap = decoded
-                if (decoded == null) failure = "décodage impossible"
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Throwable) {
-                // Shown on screen so a test on a real phone tells exactly what failed.
-                failure = error::class.java.simpleName
-            }
-        }
-    }
-    // The bitmap is deliberately NOT recycled by hand: the garbage collector releases it,
-    // which removes any risk of drawing a recycled bitmap.
-
+private fun PhotoCard(bitmap: Bitmap?) {
     Card(
-        modifier = Modifier.fillMaxWidth().height(220.dp),
+        modifier = Modifier.fillMaxWidth().height(200.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2940)),
         shape = RoundedCornerShape(20.dp)
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            val currentBitmap = bitmap
-            if (currentBitmap != null) {
+            if (bitmap != null) {
                 Image(
-                    bitmap = currentBitmap.asImageBitmap(),
-                    contentDescription = "Aperçu de la photo sélectionnée",
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = "Aperçu de la photo choisie",
                     modifier = Modifier.fillMaxSize().padding(6.dp),
                     contentScale = ContentScale.Fit
                 )
             } else {
-                Text(
-                    when {
-                        uri == null -> "AUCUNE PHOTO SÉLECTIONNÉE"
-                        failure != null -> "Aperçu indisponible ($failure)"
-                        else -> "Chargement de l'aperçu…"
-                    },
-                    color = KachimaText.copy(alpha = 0.8f),
-                    style = MaterialTheme.typography.labelMedium,
-                    textAlign = TextAlign.Center
-                )
+                Text("AUCUNE PHOTO", color = KachimaText.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
             }
         }
     }
 }
 
-private suspend fun loadBoundedPreview(context: Context, uri: Uri): Bitmap? =
-    withContext(Dispatchers.IO) {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use {
-            // With inJustDecodeBounds the call returns null by design: the result is
-            // carried by `bounds`, so the return value must not be used as a success flag.
-            BitmapFactory.decodeStream(it, null, bounds)
-            true
-        } ?: return@withContext null
-
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
-
-        var sampleSize = 1
-        while (
-            bounds.outWidth / sampleSize > 1600 ||
-            bounds.outHeight / sampleSize > 1600 ||
-            (bounds.outWidth.toLong() / sampleSize) *
-                (bounds.outHeight.toLong() / sampleSize) > 2_500_000L
-        ) {
-            sampleSize *= 2
-        }
-
-        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-        context.contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, options)
-        }
+/** Ouvre la fenêtre d'envoi du téléphone avec la photo et, si l'adresse du lecteur est connue, un lien. */
+private fun sharePhoto(context: Context, file: File, created: PhotoCodec.Created) {
+    val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+    val base = BuildConfig.READER_BASE_URL
+    val text = if (base.isNotBlank()) {
+        "Message secret KACHIMA. Pour le lire, touchez ce lien et tapez le code à 4 chiffres : " +
+            SecretCodec.readerLink(base, created.inner)
+    } else {
+        "Message secret KACHIMA."
     }
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "image/jpeg"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_TEXT, text)
+        clipData = ClipData.newRawUri("", uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    val chooser = Intent.createChooser(send, "Envoyer la photo secrète")
+    if (context !is Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(chooser)
+}

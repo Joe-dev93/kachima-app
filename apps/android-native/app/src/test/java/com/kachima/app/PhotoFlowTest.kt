@@ -2,21 +2,21 @@ package com.kachima.app
 
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
-import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.core.app.ActivityOptionsCompat
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -25,14 +25,16 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Parcours de l'écran expéditeur simulé sur la JVM (Robolectric), sans émulateur ni téléphone.
+ * Parcours de l'écran unique simulé sur la JVM (Robolectric), sans émulateur ni téléphone :
+ * choix de la photo, détection, cacher un message, relire le message avec le code.
  * Le sélecteur de documents du système est remplacé par un registre qui renvoie le fichier prévu.
- * Ne couvre pas le vrai sélecteur Android ni le rendu réel d'un écran.
+ * Ne couvre ni le vrai sélecteur Android, ni la vraie fenêtre d'envoi, ni le rendu réel d'un écran.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -42,9 +44,6 @@ class PhotoFlowTest {
     @get:Rule val folder = TemporaryFolder()
 
     private var nextPick: Uri? = null
-
-    // Le champ reste identifiable même désactivé (il perd alors son action de saisie).
-    private val draftField = SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText)
 
     private val registryOwner = object : ActivityResultRegistryOwner {
         override val activityResultRegistry = object : ActivityResultRegistry() {
@@ -84,82 +83,86 @@ class PhotoFlowTest {
     }
 
     private fun waitForText(text: String) {
-        compose.waitUntil(timeoutMillis = 10_000) {
+        compose.waitUntil(timeoutMillis = 60_000) {
             compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
-    private fun pick(uri: Uri, expectedStatus: String) {
+    private fun waitForTag(tag: String) {
+        compose.waitUntil(timeoutMillis = 60_000) {
+            compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun pick(uri: Uri, expected: String) {
         nextPick = uri
-        val label = if (compose.onAllNodesWithText("Choisir une autre photo").fetchSemanticsNodes().isEmpty()) {
-            "Sélectionner une photo"
+        val label = if (compose.onAllNodesWithText("Choisir une photo").fetchSemanticsNodes().isEmpty()) {
+            "Changer de photo"
         } else {
-            "Choisir une autre photo"
+            "Choisir une photo"
         }
         compose.onNodeWithText(label).performScrollTo().performClick()
-        waitForText(expectedStatus)
+        waitForText(expected)
     }
 
     @Test
-    fun draftIsLockedUntilAPhotoIsAccepted() {
-        compose.onNode(draftField).performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText("0 / ${MessageDraft.MAX_UTF8_BYTES} octets").assertExists()
-        compose.onNodeWithText("Partager — bientôt disponible").performScrollTo().assertIsNotEnabled()
+    fun startsWithOnlyThePhotoChoice() {
+        compose.onNodeWithText("Choisir une photo").assertExists()
+        assertTrue(compose.onAllNodesWithTag("message").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("pin").fetchSemanticsNodes().isEmpty())
     }
 
     @Test
-    fun acceptedPhotoUnlocksTheDraftAndCountsBytes() {
-        pick(jpeg("a.jpg", 64, 48), "Photo valide : 64 × 48 px.")
-        compose.onNode(draftField).performScrollTo().assertIsEnabled()
-        compose.onNodeWithText("Choisir une autre photo").assertExists()
-
-        compose.onNode(draftField).performTextInput("Bonjour é")
-        // 8 lettres simples + 1 accent (2 octets) = 10 octets
-        waitForText("10 / ${MessageDraft.MAX_UTF8_BYTES} octets")
-    }
-
-    @Test
-    fun draftIsCutAtTheByteLimit() {
-        pick(jpeg("a.jpg", 64, 48), "Photo valide")
-        compose.onNode(draftField).performScrollTo().performTextInput("a".repeat(300))
-        waitForText("${MessageDraft.MAX_UTF8_BYTES} / ${MessageDraft.MAX_UTF8_BYTES} octets")
-    }
-
-    @Test
-    fun anotherPhotoKeepsTheDraft() {
-        pick(jpeg("a.jpg", 64, 48), "Photo valide : 64 × 48 px.")
-        compose.onNode(draftField).performScrollTo().performTextInput("abc")
-        waitForText("3 / ${MessageDraft.MAX_UTF8_BYTES} octets")
-
-        pick(jpeg("b.jpg", 80, 60), "Photo valide : 80 × 60 px.")
-        waitForText("3 / ${MessageDraft.MAX_UTF8_BYTES} octets")
-    }
-
-    @Test
-    fun removingThePhotoClearsTheDraftAndLocksIt() {
-        pick(jpeg("a.jpg", 64, 48), "Photo valide")
-        compose.onNode(draftField).performScrollTo().performTextInput("secret")
-        waitForText("6 / ${MessageDraft.MAX_UTF8_BYTES} octets")
-
-        compose.onNodeWithText("Retirer la photo et effacer le brouillon").performScrollTo().performClick()
-        waitForText("0 / ${MessageDraft.MAX_UTF8_BYTES} octets")
-        compose.onNode(draftField).performScrollTo().assertIsNotEnabled()
+    fun aPlainPhotoOffersToHideAMessage() {
+        pick(jpeg("a.jpg", 1200, 900), "Aucun message dans cette photo")
+        compose.onNodeWithTag("message").assertExists()
+        compose.onNodeWithTag("pin").assertExists()
+        compose.onNodeWithText("Cacher et envoyer").assertExists()
     }
 
     @Test
     fun aFileThatIsNotAnImageIsRefusedWithAClearReason() {
-        pick(textFile("notes.txt"), "La photo n'a pas été acceptée.")
-        compose.onNodeWithText("Photo refusée").performScrollTo().assertExists()
-        assertTrue(
-            compose.onAllNodesWithText(ImageValidation.ERROR_FORMAT, substring = true)
-                .fetchSemanticsNodes().isNotEmpty()
-        )
-        compose.onNode(draftField).performScrollTo().assertIsNotEnabled()
+        pick(textFile("notes.txt"), ImageValidation.ERROR_FORMAT)
+        assertTrue(compose.onAllNodesWithTag("message").fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithTag("pin").fetchSemanticsNodes().isEmpty())
     }
 
     @Test
-    fun shareStaysDisabledWhateverTheState() {
-        pick(jpeg("a.jpg", 64, 48), "Photo valide")
-        compose.onNodeWithText("Partager — bientôt disponible").performScrollTo().assertIsNotEnabled()
+    fun theButtonExplainsWhatIsMissingInsteadOfDoingNothing() {
+        pick(jpeg("a.jpg", 1200, 900), "Aucun message dans cette photo")
+        compose.onNodeWithText("Cacher et envoyer").performScrollTo().performClick()
+        waitForText("Écrivez votre message.")
+
+        compose.onNodeWithTag("message").performScrollTo().performTextInput("Bonjour")
+        waitForText("7 / ${MessageDraft.MAX_UTF8_BYTES} octets")
+        compose.onNodeWithText("Cacher et envoyer").performScrollTo().performClick()
+        waitForText("Le code doit faire exactement 4 chiffres.")
+
+        compose.onNodeWithTag("pin").performScrollTo().performTextInput("12")
+        compose.onNodeWithText("Cacher et envoyer").performScrollTo().performClick()
+        waitForText("Le code doit faire exactement 4 chiffres.")
+    }
+
+    @Test
+    fun hideThenReadBackWithTheCode() {
+        val message = "Rendez-vous demain à 18h devant la gare."
+        pick(jpeg("a.jpg", 1200, 900), "Aucun message dans cette photo")
+        compose.onNodeWithTag("message").performScrollTo().performTextInput(message)
+        compose.onNodeWithTag("pin").performScrollTo().performTextInput("4821")
+        compose.onNodeWithText("Cacher et envoyer").performScrollTo().performClick()
+        waitForText("Vérifié : la photo se relit correctement avec votre code.")
+
+        // La photo produite est reprise comme si elle avait été reçue.
+        val produced = File(RuntimeEnvironment.getApplication().cacheDir, "shared/kachima-photo-secrete.jpg")
+        assertTrue("la photo secrète doit exister", produced.exists())
+        val received = File(folder.root, "recue.jpg").also { produced.copyTo(it, overwrite = true) }
+        pick(Uri.fromFile(received), "Cette photo contient un message secret")
+
+        compose.onNodeWithTag("pin").performScrollTo().performTextReplacement("0000")
+        waitForText("Code incorrect")
+
+        compose.onNodeWithTag("pin").performScrollTo().performTextReplacement("4821")
+        waitForTag("secret")
+        compose.onNodeWithTag("secret").assertTextEquals(message)
     }
 }
