@@ -1,14 +1,11 @@
 package com.kachima.app
 
 /**
- * Le message est dissimulé dans la photo. Sa taille est donc bornée par la capacité robuste de
- * la dissimulation (mesurée par simulation : environ 256 octets pour une photo recompressée),
- * moins l'enveloppe cryptographique (version, référence, nonce, tag, clé de contenu enveloppée,
- * soit environ 105 octets). 140 octets UTF-8 conservent une marge. Valeur provisoire, à
- * confirmer par le test sur messageries réelles.
+ * Le message est chiffré puis caché dans la photo : 200 octets UTF-8 au maximum, comme dans
+ * KACHIMA Web (la trame de dissimulation contient 250 octets, dont 45 d'enveloppe chiffrée).
  */
 internal object MessageDraft {
-    const val MAX_UTF8_BYTES = 140
+    const val MAX_UTF8_BYTES = SecretCodec.MAX_MESSAGE_BYTES
 
     fun limit(value: String): String {
         var bytes = 0

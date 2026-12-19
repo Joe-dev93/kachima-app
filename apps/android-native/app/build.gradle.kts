@@ -5,7 +5,7 @@ plugins {
 
 val readerBaseUrl = providers.gradleProperty("kachimaReaderBaseUrl")
     .orElse(providers.environmentVariable("KACHIMA_READER_BASE_URL"))
-    .orElse("")
+    .orElse("https://joe-dev93.github.io/kachima-web/")
     .get()
 val apiBaseUrl = providers.gradleProperty("kachimaApiBaseUrl")
     .orElse(providers.environmentVariable("KACHIMA_API_BASE_URL"))
@@ -35,8 +35,8 @@ android {
         applicationId = "com.kachima.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.1.3"
+        versionCode = 5
+        versionName = "0.2.0"
         buildConfigField("String", "READER_BASE_URL", readerBaseUrl.asBuildConfigLiteral())
         buildConfigField("String", "API_BASE_URL", apiBaseUrl.asBuildConfigLiteral())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
